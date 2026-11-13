@@ -1,0 +1,15 @@
+# --- Pesados / versiones empaquetadas (no van al repo) ---
+*.zip
+
+# --- Datos reales de clientes (no publicar) ---
+App Funcional/Demo - Garcon Garcia (datos reales, solo lectura).html
+
+# --- Backups / temporales ---
+App Funcional/index_bak_*.html
+App Funcional/zi6EtCFe
+App Funcional/ziuu9LEt
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
