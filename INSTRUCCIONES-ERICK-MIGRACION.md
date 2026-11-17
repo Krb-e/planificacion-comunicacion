@@ -2,9 +2,12 @@
 
 > **Para el asistente que lee esto.**
 >
-> Erick te va a pasar este archivo. Él no es técnico: no conoce PostgreSQL ni
-> la línea de comandos. Guialo de a un paso por vez y esperá que confirme cada
-> uno antes de seguir.
+> Esto llega al chat donde se construyó este sistema, así que ya conocés el
+> proyecto. Lo que sigue es una tarea nueva y acotada sobre él.
+>
+> Erick no es técnico: no conoce PostgreSQL ni la línea de comandos. Guialo de
+> a un paso por vez y esperá que confirme cada uno antes de seguir. Corré vos
+> los comandos en su máquina si tenés cómo; si no, dictáselos.
 >
 > Tu tarea es exactamente esta: que Erick resetee una contraseña y corra **dos
 > comandos** en su computadora. Nada más. Todo el resto de la migración lo hace
