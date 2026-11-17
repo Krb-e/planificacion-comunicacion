@@ -76,7 +76,7 @@ Los archivos subidos (previews/avatares) no viajan en el dump; se copian aparte.
 2. Vas a necesitar el **Client ID** y **Client Secret** de Google (los mismos que usás hoy, o unos nuevos desde Google Cloud Console).
 3. En **Google Cloud Console** → Credenciales → tu OAuth client → **Authorized redirect URIs**: agregá la nueva
    `https://NUEVO_PROJECT_REF.supabase.co/auth/v1/callback`
-4. Authentication → URL Configuration: poné el **Site URL** = `https://planificaciones-krabe.netlify.app`.
+4. Authentication → URL Configuration: poné el **Site URL** = `https://planificaciones.krab-e.space`.
 
 > El equipo no pierde nada: se identifican por email (tabla `team_members`, ya migrada). Solo vuelven a "Entrar con Google" la primera vez.
 

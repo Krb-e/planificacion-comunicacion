@@ -1,0 +1,10 @@
+# El sitio se mudo a Vercel: https://planificaciones.krab-e.space/
+#
+# Este sitio de Netlify queda vivo SOLO como redirect, para que los links
+# que ya tienen los clientes (https://planificaciones-krabe.netlify.app/?acceso=TOKEN#/c/...)
+# sigan funcionando. Netlify arrastra el query string solo, y el #hash
+# lo reenvia el navegador.
+#
+# NO borrar este sitio de Netlify: si se borra, se caen los 114 links enviados.
+
+/*  https://planificaciones.krab-e.space/:splat  301!

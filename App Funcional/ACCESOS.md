@@ -1,7 +1,7 @@
 # Accesos · Sistema de Planificaciones Mensuales (v2)
 
 ## App online
-https://planificaciones-krabe.netlify.app
+https://planificaciones.krab-e.space
 
 ## Equipo Krab-e → Login con Google
 Cada miembro entra con **"Entrar con Google · Equipo"** usando su cuenta @krab-e.com.
