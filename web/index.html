@@ -713,7 +713,21 @@ input:focus-visible,textarea:focus-visible{ outline:2px solid var(--ke-focus); o
 @keyframes grpop{0%{transform:translate(-50%,-50%) scale(0)}45%{transform:translate(-50%,-50%) scale(1.12)}70%{transform:translate(-50%,-50%) scale(.95)}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 .gr-burst{position:fixed;left:50%;top:44%;width:1px;height:1px;z-index:541;pointer-events:none}
 .gr-spark{position:absolute;width:9px;height:9px;border-radius:2px}
-@media(max-width:560px){.grov{padding:0}.grbox{max-width:100%;max-height:100vh;height:100vh;border-radius:0;border:none}}
+@media(max-width:560px){.grov{padding:0}.grbox{max-width:100%;max-height:100dvh;height:100dvh;border-radius:0;border:none}}
+/* Bloqueo de scroll de fondo cuando el overlay de aprobación está abierto */
+body.grov-lock{overflow:hidden}
+/* Botón de cerrar legible (círculo con buen contraste) */
+.gr-x{margin-left:auto;flex:0 0 auto;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--ke-border);color:var(--ke-text);cursor:pointer;padding:0}
+.gr-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.gr-x:hover{background:rgba(255,255,255,.16)}
+.gr-top{position:sticky;top:0;z-index:4;background:var(--ke-bg)}
+/* Hoja "pedir cambio": overlay propio + cabecera con cancelar + scroll interno */
+.gr-sheet-ov{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:2}
+.gr-sheet-ov.show{opacity:1;pointer-events:auto}
+.gr-sheet{max-height:82%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.gr-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gr-sheet-x{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--ke-border);color:var(--ke-text);font-size:14px;cursor:pointer}
+.gr-send{position:sticky;bottom:0}
 /* (P9/P5) Respeto a movimiento reducido */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
@@ -770,8 +784,252 @@ input:focus-visible,textarea:focus-visible{ outline:2px solid var(--ke-focus); o
 .upd-x:hover{color:var(--ke-text)}
 @media(max-width:560px){.upd-in{flex-wrap:wrap}.upd-tx{flex:1 1 100%;order:3}}
 </style>
+<style id="ke-rail-css">
+:root{--rail-w:244px;--rail-wc:66px}
+#nav{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:100}
+#app{margin-left:var(--rail-w);transition:margin-left .18s ease}
+body.rail-collapsed #nav{width:var(--rail-wc)}
+body.rail-collapsed #app{margin-left:var(--rail-wc)}
+.ke-rail{position:static;height:100vh;min-height:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;padding:0;width:100%;
+  background:rgba(23,23,23,.92);-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);border-right:1px solid var(--ke-border);border-bottom:none}
+.rail-home{display:flex;align-items:center;gap:11px;padding:16px 16px 14px;cursor:pointer;border-bottom:1px solid var(--ke-border);transition:background .15s}
+.rail-home:hover{background:rgba(255,255,255,.03)}
+.rail-wm{display:flex;flex-direction:column;font-size:10.5px;font-weight:700;letter-spacing:.16em;color:var(--ke-text);line-height:1.35;white-space:nowrap}
+.rail-wm small{font-size:8.5px;letter-spacing:.14em;color:var(--ke-muted);font-weight:600}
+.rail-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:6px 10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+.rail-scroll::-webkit-scrollbar{width:8px}
+.rail-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.rail-scroll:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);background-clip:padding-box}
+.rail-eb{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--ke-muted);padding:10px 12px 7px;font-weight:600}
+.rail-sep{height:1px;background:var(--ke-border);margin:11px 12px 0;opacity:.7}
+.rail-item{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--ke-muted);white-space:nowrap;position:relative;margin:2px 0;font-size:12.5px;font-weight:500;transition:background .15s,color .15s}
+.rail-item:hover{background:rgba(255,255,255,.04);color:var(--ke-text)}
+.rail-item.active{background:rgba(255,255,255,.08);color:var(--ke-text)}
+.rail-item.active::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:rgba(255,255,255,.85)}
+.ri{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rail-item.active .ri{color:var(--ke-text)}
+.rail-count{margin-left:auto;background:rgba(255,255,255,.12);color:var(--ke-text);font-weight:700;font-size:10.5px;border-radius:9px;padding:1px 7px}
+.rail-client{display:flex;align-items:center;gap:9px;padding:4px 12px 4px;font-size:13px;font-weight:700;letter-spacing:.01em;color:var(--ke-text);white-space:nowrap;overflow:hidden}
+.rail-client .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.6);flex:0 0 7px}
+.rail-client .rl-tx{overflow:hidden;text-overflow:ellipsis}
+.rail-bottom{border-top:1px solid var(--ke-border);padding:8px 10px}
+.rail-liverow{padding:4px 12px 8px}
+.rail-user{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.rail-av{width:28px;height:28px;border-radius:50%;background:var(--ke-header);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 28px}
+.rail-umeta{display:flex;flex-direction:column;line-height:1.2;overflow:hidden}
+.rail-umeta b{font-size:12px;font-weight:600}.rail-umeta small{font-size:10px;color:var(--ke-muted)}
+.rail-ic{margin-left:auto;color:var(--ke-muted);cursor:pointer;padding:2px 4px;font-size:13px}
+.rail-ic:hover{color:var(--ke-orange)}
+.rail-out{margin-left:4px}
+.rail-collapse{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--ke-muted);font-size:12px;margin-top:2px}
+.rail-collapse:hover{background:rgba(255,255,255,.04);color:var(--ke-text)}
+.rail-collapse .ri{width:18px;flex:0 0 18px}
+body.rail-collapsed .rl-tx,body.rail-collapsed .rail-wm,body.rail-collapsed .rail-eb,body.rail-collapsed .rail-umeta,body.rail-collapsed .rail-liverow,body.rail-collapsed .rail-count,body.rail-collapsed .rail-ic{display:none}
+body.rail-collapsed .rail-item,body.rail-collapsed .rail-collapse,body.rail-collapsed .rail-user,body.rail-collapsed .rail-home,body.rail-collapsed .rail-client{justify-content:center;padding-left:0;padding-right:0}
+body.rail-collapsed .rail-collapse .ri{transform:rotate(180deg)}
+/* login: sin sesión la barra está vacía, no reservar espacio */
+#nav:empty{width:0;border:none}
+body:has(#nav:empty) #app{margin-left:0}
+@media (max-width:820px){
+  /* MENÚ MÓVIL = drawer off-canvas + barra superior con hamburguesa (no barra scroll arriba) */
+  .ke-mobtop{display:flex}
+  #app{margin-left:0;padding-top:52px}
+  body.rail-collapsed #app{margin-left:0}
+  #nav{position:fixed;left:0;top:0;bottom:0;width:min(84vw,310px);transform:translateX(-100%);transition:transform .25s ease;z-index:360;box-shadow:0 0 50px rgba(0,0,0,.6)}
+  body.nav-open #nav{transform:none}
+  body.rail-collapsed #nav{width:min(84vw,310px)}
+  .ke-rail{height:100dvh;flex-direction:column;overflow:hidden}
+  .ke-navbackdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:350;opacity:0;pointer-events:none;transition:opacity .25s}
+  body.nav-open .ke-navbackdrop{opacity:1;pointer-events:auto}
+  body.nav-open{overflow:hidden}
+  .rail-collapse{display:none}
+  #nav:empty{display:none}
+  body:has(#nav:empty) .ke-mobtop{display:none}
+  body:has(#nav:empty) #app{padding-top:0}
+}
+/* ===== Navegador de cuentas en el rail (buscador + fijadas + espera) ===== */
+.rail-search{display:flex;align-items:center;gap:7px;margin:2px 2px 6px;padding:7px 10px;border:1px solid var(--ke-border);border-radius:9px;background:rgba(255,255,255,.03)}
+.rail-search .ri{width:14px;height:14px;flex:0 0 14px;color:var(--ke-muted);stroke-width:2}
+.rail-search input{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--ke-text);font-size:12px;font-family:inherit}
+.rail-search input::placeholder{color:var(--ke-muted)}
+.rail-clist{display:flex;flex-direction:column;gap:1px}
+.rail-citem{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:9px;cursor:pointer;color:var(--ke-muted);font-size:12px;font-weight:500;white-space:nowrap;position:relative;transition:background .15s,color .15s}
+.rail-citem:hover{background:rgba(255,255,255,.04);color:var(--ke-text)}
+.rail-citem.active{background:rgba(255,255,255,.08);color:var(--ke-text)}
+.rail-citem.active::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:rgba(255,255,255,.85)}
+.rail-cname{overflow:hidden;text-overflow:ellipsis;flex:1}
+.rail-pin{flex:0 0 14px;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;color:var(--ke-muted);opacity:0;transition:opacity .15s,color .15s}
+.rail-pin svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7}
+.rail-citem:hover .rail-pin{opacity:.5}
+.rail-pin:hover{opacity:1!important;color:var(--ke-text)}
+.rail-pin.on{opacity:1;color:rgba(255,255,255,.85)}
+.rail-pin.on svg{fill:rgba(255,255,255,.85)}
+.rail-cwait{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--ke-soft)}
+.rail-cwdot{width:6px;height:6px;border-radius:50%;background:#ffd88a;flex:0 0 6px}
+.rail-mchips{display:flex;flex-wrap:wrap;gap:4px;padding:2px 12px 4px}
+.rail-mchip{font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--ke-muted);border:1px solid var(--ke-border);border-radius:7px;padding:3px 8px;cursor:pointer;transition:background .15s,border-color .15s,color .15s;text-transform:capitalize}
+.rail-mchip:hover{color:var(--ke-text);border-color:rgba(230,230,230,.2)}
+.rail-mchip.on{color:var(--ke-text);border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08)}
+body.rail-collapsed .rail-search,body.rail-collapsed .rail-clist,body.rail-collapsed .rail-mchips,body.rail-collapsed .rail-ceb,body.rail-collapsed .rail-sep{display:none}
+/* ===== Micro-animaciones sutiles (solo opacity/transform, GPU) ===== */
+@keyframes keFadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* (animación de entrada del contenido desactivada: causaba parpadeo al refrescar/navegar piezas) */
+.rail-item,.rail-citem,.rail-mchip{transition:background .16s ease,color .16s ease,border-color .16s ease,transform .14s ease}
+.rail-item:hover,.rail-citem:hover{transform:translateX(2px)}
+.rail-item:active,.rail-citem:active,.rail-mchip:active{transform:translateX(2px) scale(.99)}
+.rail-item.active:hover{transform:none}
+.rail-item.active::before,.rail-citem.active::before{animation:keBar .26s cubic-bezier(.22,.61,.36,1) both}
+@keyframes keBar{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+.rail-count{transition:background .16s ease}
+@media (prefers-reduced-motion:reduce){
+  #app>.wrap,#app>.login,.rail-item,.rail-citem,.rail-mchip,.rail-item.active::before,.rail-citem.active::before{animation:none!important;transition:none!important}
+  .rail-item:hover,.rail-citem:hover,.rail-item:active,.rail-citem:active,.rail-mchip:active{transform:none}
+  .rail-share{animation:none!important;box-shadow:0 0 14px rgba(255,112,10,.5)}
+  .ke-busy .ke-busy-dots i{animation:none!important}
+}
+/* ===== Compartir con cliente: único ítem naranja, con glow ===== */
+.rail-share{color:#231000;background:var(--ke-orange);border:1px solid var(--ke-orange);font-weight:800;margin-top:7px;animation:shareGlow 2.1s ease-in-out infinite}
+.rail-share .ri,.rail-share .rl-tx{color:#231000}
+.rail-share:hover{background:#ff8330;color:#231000;transform:none}
+.rail-share.active::before{display:none}
+/* ===== Menú contraído: mismos ítems (menos lista de cuentas) + tooltip al hover ===== */
+body.rail-collapsed .ke-rail,body.rail-collapsed .rail-scroll{overflow:visible}
+body.rail-collapsed .rail-client{display:none}
+body.rail-collapsed .rail-item .rl-tx,body.rail-collapsed .rail-collapse .rl-tx{
+  display:block;position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-6px);
+  opacity:0;pointer-events:none;white-space:nowrap;font-size:12px;font-weight:600;color:var(--ke-text);
+  background:#262626;border:1px solid var(--ke-border);padding:7px 11px;border-radius:9px;
+  box-shadow:0 10px 26px -10px rgba(0,0,0,.75);transition:opacity .16s ease,transform .16s ease;z-index:400}
+body.rail-collapsed .rail-share .rl-tx{color:var(--ke-text)}
+body.rail-collapsed .rail-item:hover .rl-tx,body.rail-collapsed .rail-collapse:hover .rl-tx{opacity:1;transform:translateY(-50%) translateX(0)}
+/* ===== Indicador de carga global (gris, discreto) ===== */
+.ke-busy{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(8px);z-index:4000;display:flex;align-items:center;gap:10px;
+  padding:9px 15px;font-size:12px;color:var(--ke-soft);background:rgba(30,30,30,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid var(--ke-glass-brd);border-radius:11px;box-shadow:0 14px 36px -14px rgba(0,0,0,.85);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+.ke-busy.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.ke-busy-dots{display:inline-flex;gap:4px}
+.ke-busy-dots i{width:6px;height:6px;border-radius:50%;background:var(--ke-muted);animation:keDot 1.1s ease-in-out infinite}
+.ke-busy-dots i:nth-child(2){animation-delay:.18s}
+.ke-busy-dots i:nth-child(3){animation-delay:.36s}
+@keyframes keDot{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+/* ===== Barra superior móvil (hamburguesa) — oculta en desktop ===== */
+.ke-mobtop{display:none;position:fixed;left:0;right:0;top:0;height:52px;z-index:340;align-items:center;gap:12px;padding:0 14px;
+  background:rgba(23,23,23,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--ke-border)}
+.ke-hamb{flex:0 0 auto;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--ke-border);color:var(--ke-text);cursor:pointer;padding:0}
+.ke-hamb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ke-mobtop-wm{font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--ke-text)}
+.ke-navbackdrop{display:none}
+/* ===== Vista cliente (plan) — claridad: hero + pasos + tarjetas ===== */
+.cv-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:6px}
+.cv-eyebrow{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--ke-muted)}
+.cv-title{font-family:'Bitroad',sans-serif;font-size:30px;line-height:1.05;margin:8px 0 10px;color:var(--ke-text)}
+.cv-lead{font-size:14px;color:var(--ke-soft);max-width:520px;line-height:1.5}
+.cv-lead b{color:var(--ke-text)}
+.cv-right{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.cv-count{text-align:right}
+.cv-count b{display:block;font-family:'Bitroad',sans-serif;font-size:40px;line-height:1;color:var(--ke-orange)}
+.cv-count span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ke-muted)}
+.cv-cta{display:inline-flex;align-items:center;gap:9px;background:var(--ke-orange);color:#231000;border:none;border-radius:12px;font-weight:800;font-size:14px;letter-spacing:.01em;padding:13px 22px;cursor:pointer;box-shadow:0 10px 26px -10px rgba(255,112,10,.7);transition:background .15s,transform .12s}
+.cv-cta:hover{background:#ff8330}.cv-cta:active{transform:translateY(1px)}
+.cv-steps{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 10px}
+.cv-step{flex:1;min-width:210px;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;background:rgba(255,255,255,.025);border:1px solid var(--ke-border);border-radius:13px}
+.cv-stepn{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:rgba(255,112,10,.14);color:var(--ke-orange);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;font-family:'Bitroad',sans-serif}
+.cv-steptx b{display:block;font-size:13px;color:var(--ke-text);margin-bottom:2px}
+.cv-steptx span{font-size:11.5px;color:var(--ke-muted);line-height:1.45}
+.cv-sec{display:flex;align-items:center;gap:10px;margin:34px 0 14px}
+.cv-sec h3{font-family:'Bitroad',sans-serif;font-size:15px;letter-spacing:.02em;color:var(--ke-text);margin:0}
+.cv-sec .ct{font-size:11px;font-weight:700;color:var(--ke-soft);background:rgba(255,255,255,.08);border-radius:20px;padding:2px 9px}
+.cv-sec .rule{flex:1;height:1px;background:var(--ke-border);opacity:.6}
+.cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.cv-card{background:rgba(255,255,255,.022);border:1px solid var(--ke-border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .16s,transform .14s,box-shadow .16s}
+.cv-card:hover{border-color:rgba(255,255,255,.18);transform:translateY(-2px);box-shadow:0 18px 40px -22px rgba(0,0,0,.8)}
+.cv-thumb{position:relative;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;background:linear-gradient(145deg,#2a2a2a,#1c1c1c)}
+.cv-thumb.r916{aspect-ratio:9/16}.cv-thumb.r34{aspect-ratio:3/4}
+.cv-thumb .ph{font-family:'Bitroad',sans-serif;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3)}
+.cv-thumb .vtag{position:absolute;left:10px;bottom:10px;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:7px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.cv-chip{position:absolute;top:10px;left:10px;font-size:10.5px;font-weight:700;letter-spacing:.02em;padding:4px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:2}
+.cv-chip .d{width:7px;height:7px;border-radius:50%}
+.cv-chip.review{background:rgba(255,216,138,.18);color:#ffd88a}.cv-chip.review .d{background:#ffd88a}
+.cv-chip.ok{background:rgba(77,204,128,.18);color:#7ee0a6}.cv-chip.ok .d{background:#4dcc80}
+.cv-chip.prep{background:rgba(0,0,0,.4);color:#cfcfcf}.cv-chip.prep .d{background:#9a9a9a}
+.cv-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
+.cv-meta{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ke-muted)}
+.cv-ttl{font-size:13.5px;font-weight:600;color:var(--ke-text);line-height:1.3}
+.cv-obj{font-size:11.5px;color:var(--ke-muted);line-height:1.4;margin-top:1px}
+.cv-acts{display:flex;gap:8px;margin-top:11px}
+.cv-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;padding:9px 10px;border-radius:9px;cursor:pointer;border:1px solid var(--ke-border);background:transparent;color:var(--ke-soft);transition:background .14s,border-color .14s,color .14s}
+.cv-btn .ic{font-size:13px}
+.cv-btn.chg:hover{color:var(--ke-text);border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.04)}
+.cv-btn.app{background:rgba(77,204,128,.12);border-color:rgba(77,204,128,.4);color:#7ee0a6}
+.cv-btn.app:hover{background:rgba(77,204,128,.2);border-color:var(--ke-green)}
+.cv-doneline{margin-top:11px;font-size:11.5px;font-weight:600;color:#7ee0a6;display:flex;align-items:center;gap:7px}
+.cv-grid.done .cv-card{opacity:.82}
+.cv-calref{margin-top:2px}
+.cv-callbl{font-size:11.5px;color:var(--ke-muted);margin-bottom:12px;max-width:560px;line-height:1.45}
+@media(max-width:560px){.cv-title{font-size:25px}.cv-right{align-items:flex-start}.cv-hero{align-items:flex-start}}
+/* ===== Multi-select de responsables (CM/DG/PM) desde el roster ===== */
+.msel{position:relative}
+.msel-box{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:38px;padding:6px 8px;border:1px solid var(--ke-border);border-radius:9px;background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .14s}
+.msel-box:hover{border-color:rgba(255,255,255,.2)}
+.msel.open .msel-box{border-color:rgba(255,255,255,.28)}
+.msel-chip{font-size:11.5px;background:rgba(255,255,255,.1);border-radius:6px;padding:2px 8px;color:var(--ke-text);white-space:nowrap}
+.msel-ph{font-size:12px;color:var(--ke-muted)}
+.msel-pop{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;max-height:220px;overflow:auto;background:#242424;border:1px solid var(--ke-border);border-radius:10px;padding:5px;box-shadow:0 14px 34px -12px rgba(0,0,0,.8)}
+.msel.open .msel-pop{display:block}
+.msel-opt{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:7px;cursor:pointer;font-size:12.5px;color:var(--ke-soft)}
+.msel-opt:hover{background:rgba(255,255,255,.05);color:var(--ke-text)}
+.msel-opt .ck{width:16px;height:16px;flex:0 0 16px;border:1.5px solid var(--ke-muted);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#231000}
+.msel-opt.on .ck{background:var(--ke-orange);border-color:var(--ke-orange)}
+.msel-opt.on{color:var(--ke-text)}
+/* Aviso: equipo viendo en modo cliente (preview) */
+.cli-prev-bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:5000;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);
+  padding:11px 16px;font-size:12.5px;color:var(--ke-text);background:rgba(255,112,10,.14);border:1px solid rgba(255,112,10,.5);border-radius:12px;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 16px 40px -16px rgba(0,0,0,.85)}
+.cli-prev-bar b{color:var(--ke-orange)}
+.cli-prev-bar button{flex:0 0 auto;background:var(--ke-orange);color:#231000;border:none;border-radius:9px;font-weight:800;font-size:12px;padding:8px 13px;cursor:pointer;white-space:nowrap}
+.cli-prev-bar button:hover{background:#ff8330}
+/* ===== Acordeones: avance/presupuesto (equipo) y calendario (cliente) ===== */
+.pp-acc{border:1px solid var(--ke-border);border-radius:12px;background:rgba(255,255,255,.02);overflow:hidden}
+.pp-acc .pp-sum{width:100%;list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:12px;background:none;border:none;text-align:left}
+.pp-acc .pp-sum::-webkit-details-marker{display:none}
+.pp-sum-t{font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:10.5px;color:var(--ke-muted)}
+.pp-sum-v{color:var(--ke-text);font-weight:600;font-size:12px}
+.pp-acc .pp-body{display:none}
+.pp-acc.is-open .pp-body{display:block}
+.pp-acc .pp-chev{transition:transform .2s ease}
+.pp-acc.is-open .pp-chev{transform:rotate(180deg)}
+@media(min-width:821px){ .pp-acc .pp-body{display:block} .pp-acc.is-closed .pp-body{display:none} .pp-acc:not(.is-closed) .pp-chev{transform:rotate(180deg)} }
+.pp-chev{margin-left:auto;color:var(--ke-muted);transition:transform .2s ease}
+details[open] > .pp-sum .pp-chev,details[open] > .cv-calsum .pp-chev{transform:rotate(180deg)}
+.pp-acc .pp-body{padding:4px 14px 14px}
+.pp-acc .pp-sum:hover{background:rgba(255,255,255,.03)}
+/* Calendario cliente colapsable */
+.cv-calacc{margin-top:28px;border:1px solid var(--ke-border);border-radius:14px;background:rgba(255,255,255,.015);overflow:hidden}
+.cv-calsum{width:100%;list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;font-family:'Bitroad',sans-serif;font-size:14px;color:var(--ke-text);background:none;border:none;text-align:left}
+.cv-calsum::-webkit-details-marker{display:none}
+.cv-calsum .ri{width:18px;height:18px;flex:0 0 18px}
+.cv-calsum .t{letter-spacing:.02em}
+.cv-calsum:hover{background:rgba(255,255,255,.03)}
+.cv-calbody{padding:4px 16px 16px;display:none}
+.cv-calacc.is-open .cv-calbody{display:block}
+.cv-calacc .pp-chev{transition:transform .2s ease}
+.cv-calacc.is-open .pp-chev{transform:rotate(180deg)}
+@media(min-width:821px){
+  .cv-calbody{display:block}
+  .cv-calacc.is-closed .cv-calbody{display:none}
+  .cv-calacc:not(.is-closed) .pp-chev{transform:rotate(180deg)}
+}
+/* ===== Override final móvil (va último para ganar la cascada): muestra hamburguesa + backdrop ===== */
+@media (max-width:820px){
+  .ke-mobtop{display:flex!important}
+  .ke-navbackdrop{display:block!important}
+  body:has(#nav:empty) .ke-mobtop{display:none!important}
+}
+</style>
 </head>
 <body>
+<div class="ke-mobtop"><button class="ke-hamb" onclick="toggleNav()" aria-label="Abrir menú"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><span class="ke-mobtop-wm">PLANIFICACIONES</span></div>
+<div class="ke-navbackdrop" onclick="closeNav()"></div>
 <div id="nav"></div>
 <div id="app"><div class="loading"><span class="spin"></span> Cargando…</div></div>
 <div id="snlayer"></div>
@@ -861,13 +1119,21 @@ document.addEventListener('input', e=>{
 });
 function fitTAs(){ document.querySelectorAll('textarea').forEach(t=>{ t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; }); }
 
+/* Indicador de carga global (gris) — se muestra con un pequeño retardo para no parpadear en llamadas rápidas */
+let _busyN=0, _busyTimer=null, _keQuiet=false;
+function _busyEl(){ let e=document.getElementById('keBusy'); if(!e){ e=document.createElement('div'); e.id='keBusy'; e.className='ke-busy'; e.innerHTML='<span class="ke-busy-dots"><i></i><i></i><i></i></span><span>Cargando…</span>'; document.body.appendChild(e); } return e; }
+function busyOn(){ _busyN++; if(_busyN===1){ clearTimeout(_busyTimer); _busyTimer=setTimeout(()=>{ if(_busyN>0) _busyEl().classList.add('show'); }, 180); } }
+function busyOff(){ _busyN=Math.max(0,_busyN-1); if(_busyN===0){ clearTimeout(_busyTimer); const e=document.getElementById('keBusy'); if(e) e.classList.remove('show'); } }
 async function rpc(fn, args){
-  const {data, error} = await sb.rpc(fn, args);
-  if(error){
-    const msg = /ACCESO_DENEGADO/.test(error.message) ? 'Acceso denegado' : 'Error: '+error.message;
-    toast(msg, true); throw error;
-  }
-  return data;
+  const quiet=_keQuiet; if(!quiet) busyOn();
+  try{
+    const {data, error} = await sb.rpc(fn, args);
+    if(error){
+      const msg = /ACCESO_DENEGADO/.test(error.message) ? 'Acceso denegado' : 'Error: '+error.message;
+      toast(msg, true); throw error;
+    }
+    return data;
+  } finally { if(!quiet) busyOff(); }
 }
 
 /* ================= ARRANQUE ================= */
@@ -935,6 +1201,7 @@ async function init(){
   }
   if(S.session && S.boot.me && S.boot.me.display) localStorage.setItem('ke_name', S.boot.me.display);
   if(!myName() && S.boot.role==='cliente') localStorage.setItem('ke_name','Cliente');
+  clientPreviewBanner();
   await loadPendings();
   window.addEventListener('hashchange', route);
   route();
@@ -1040,13 +1307,17 @@ async function markPendRead(idx){
   }catch(e){}
   try{ S.pendSeen && S.pendSeen.add(pendKey(p)); }catch(e){}
   S.pend=(S.pend||[]).filter((_,i)=>i!==idx);
-  renderNav('pend'); renderPend();
+  if(onPendView()){ renderNav('pend'); renderPend(); }
 }
+function onPendView(){ return location.hash.replace(/^#\/?/,'').split('/')[0]==='pend'; }
 async function markAllPendRead(){
   const items=(S.pend||[]).slice();
   for(const p of items){ try{ if(p.kind==='plan'){ const pl=await rpc('api_get_plan',{p_token:S.token,p_client_id:p.client_id,p_year:p.year,p_month:p.month}); if(pl&&pl.id) await rpc('api_mark_plan_read',{p_token:S.token,p_plan_id:pl.id}); } else { await rpc('api_mark_read',{p_token:S.token,p_pub_id:p.pub_id}); } }catch(e){} }
   try{ (S.pend||[]).forEach(p=>S.pendSeen&&S.pendSeen.add(pendKey(p))); }catch(e){}
-  await loadPendings(); renderNav('pend'); renderPend(); toast('Todo marcado como leído');
+  await loadPendings();
+  // Solo re-render si el usuario sigue en Pendientes (si ya navegó al inicio, no lo traemos de vuelta).
+  if(onPendView()){ renderNav('pend'); renderPend(); }
+  toast('Todo marcado como leído');
 }
 
 async function reboot(){ S.boot = await rpc('api_bootstrap',{p_token:S.token}); S.planKey=null; }
@@ -1063,7 +1334,7 @@ function liveSafe(){
 }
 let _liveBusy=false;
 async function liveRefresh(){
-  if(_liveBusy || !S.boot || !S.token && !S.session) return; _liveBusy=true;
+  if(_liveBusy || !S.boot || !S.token && !S.session) return; _liveBusy=true; _keQuiet=true;
   try{
     const h=location.hash.replace(/^#\/?/,'').split('/');
     const beforePend=JSON.stringify(S.pend||[]);
@@ -1071,14 +1342,22 @@ async function liveRefresh(){
     const pendChanged = JSON.stringify(S.pend||[])!==beforePend;
     if(h[0]==='c' && h[1]){
       let np=null; try{ np=await rpc('api_get_plan',{p_token:S.token,p_client_id:h[1],p_year:+h[2],p_month:+h[3]}); }catch(e){}
-      const planChanged = np!==null && JSON.stringify(np)!==JSON.stringify(S.plan);
-      if(planChanged){ S.plan=np; }
-      if((planChanged||pendChanged) && liveSafe()){
-        const y=window.scrollY; renderNav(navKeyFromHash());
-        if(h[4]==='pub' && h[5]){ if(S.plan&&(S.plan.publications||[]).some(p=>p.id===h[5])) renderPub(); else nav(`c/${h[1]}/${h[2]}/${h[3]}`); }
-        else if(h[4]==='feed'){ renderFeed(); }
-        else { renderPlan(); }
-        window.scrollTo(0,y);
+      if(h[4]==='pub' && h[5]){
+        // En una pieza: re-render SOLO si esa pieza cambió (evita parpadeo por refrescos/cambios ajenos)
+        const curPub = JSON.stringify((S.plan&&S.plan.publications||[]).find(p=>p.id===h[5])||null);
+        const newPub = (np&&np.publications||[]).find(p=>p.id===h[5]);
+        const pubChanged = np!==null && JSON.stringify(newPub||null)!==curPub;
+        if(np!==null) S.plan=np;
+        if(!newPub){ nav(`c/${h[1]}/${h[2]}/${h[3]}`); }
+        else { if(pendChanged) renderNav(navKeyFromHash()); if(pubChanged && liveSafe()){ const y=window.scrollY; renderPub(); window.scrollTo(0,y); } }
+      } else {
+        const planChanged = np!==null && JSON.stringify(np)!==JSON.stringify(S.plan);
+        if(planChanged){ S.plan=np; }
+        if((planChanged||pendChanged) && liveSafe()){
+          const y=window.scrollY; renderNav(navKeyFromHash());
+          if(h[4]==='feed'){ renderFeed(); } else { renderPlan(); }
+          window.scrollTo(0,y);
+        }
       }
     } else if(h[0]==='pend'){
       if(pendChanged && liveSafe()){ const y=window.scrollY; renderNav('pend'); renderPend(); window.scrollTo(0,y); }
@@ -1088,7 +1367,7 @@ async function liveRefresh(){
       if(bootChanged){ S.boot=nb; }
       if((bootChanged||pendChanged) && liveSafe()){ const y=window.scrollY; renderNav('dash'); renderDash(); window.scrollTo(0,y); }
     }
-  }catch(e){} finally{ _liveBusy=false; }
+  }catch(e){} finally{ _liveBusy=false; _keQuiet=false; }
 }
 let _liveTimer=null;
 function startLive(){
@@ -1100,15 +1379,17 @@ function startLive(){
 // Realtime (Broadcast): recibe un ping sin datos del canal del mes y refetchea por las RPC seguras
 function ensureRealtime(planId){
   planId = planId||null;
-  if(S.rtPlanId===planId) return;
+  if(S.rtPlanId===planId && S.rtChan) return;
   if(S.rtChan){ try{ sb.removeChannel(S.rtChan); }catch(e){} S.rtChan=null; }
   S.rtPlanId=planId;
-  if(!planId || !sb){ setLive('CLOSED'); return; }
+  if(!sb){ setLive('CLOSED'); return; }
   setLive('CONNECTING');
   try{
-    S.rtChan = sb.channel('plan:'+planId)
-      .on('broadcast', {event:'changed'}, ()=>{ liveRefresh(); })
-      .subscribe((status)=>{ setLive(status); });
+    // Con plan: canal del mes (recibe pings de cambios). Sin plan (home/pendientes):
+    // canal "lobby" liviano solo para reflejar la conexión en vivo en el indicador.
+    const ch = sb.channel(planId ? ('plan:'+planId) : 'lobby');
+    if(planId){ ch.on('broadcast', {event:'changed'}, ()=>{ liveRefresh(); }); }
+    S.rtChan = ch.subscribe((status)=>{ setLive(status); });
   }catch(e){ setLive('CLOSED'); }
 }
 function liveState(){
@@ -1141,10 +1422,23 @@ async function doGoogle(){
   await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo: location.origin + location.pathname}});
 }
 function doLogin(){ const v=$('tokIn').value.trim(); if(!v) return; S.token=v; localStorage.setItem('ke_token',v); location.reload(); }
+/* Si una persona del equipo (con sesión de Google) está viendo en modo cliente por un ?acceso en la URL,
+   le avisamos y le damos un botón para volver a su vista de equipo. */
+function clientPreviewBanner(){
+  const el=document.getElementById('cliPrevBar'); if(el) el.remove();
+  if(!(S.session && S.boot && S.boot.role==='cliente')) return;
+  const b=document.createElement('div'); b.id='cliPrevBar'; b.className='cli-prev-bar';
+  b.innerHTML=`<span>Estás viendo en <b>modo cliente</b> (preview). No ves el resto de clientes ni podés @mencionar al equipo.</span><button onclick="exitClientPreview()">Volver a mi vista de equipo</button>`;
+  document.body.appendChild(b);
+}
+function exitClientPreview(){ try{ localStorage.removeItem('ke_token'); }catch(e){} history.replaceState(null,'',location.pathname); location.reload(); }
 async function logout(){ localStorage.removeItem('ke_token'); try{ await sb.auth.signOut(); }catch(e){} history.replaceState(null,'',location.pathname); location.reload(); }
 
 /* ================= ROUTER ================= */
-function nav(h){ location.hash = h; }
+function nav(h){ location.hash = h; closeNav(); }
+function toggleNav(){ document.body.classList.toggle('nav-open'); }
+function closeNav(){ document.body.classList.remove('nav-open'); }
+function toggleCalAcc(btn){ const a=btn.closest('.cv-calacc')||btn.closest('.pp-acc'); if(!a) return; const desktop=window.matchMedia('(min-width:821px)').matches; const openNow=a.classList.contains('is-open')||(desktop&&!a.classList.contains('is-closed')); a.classList.toggle('is-open',!openNow); a.classList.toggle('is-closed',openNow); }
 async function route(){
   const h = location.hash.replace(/^#\/?/,'').split('/'); // c/<cid>/<y>/<m>[/pub/<id>|/feed]
   const _sl=document.getElementById('snlayer'); if(_sl) _sl.innerHTML='';
@@ -1195,6 +1489,47 @@ function backBar(active){
     : (active==='pend' && !isTeam()) ? '&larr; Volver al plan mensual' : '&larr; Volver a clientes';
   return `<button class="back-bar" onclick="nav('${b}')">${lbl}</button>`;
 }
+/* --- Navegador de cuentas en el rail (equipo) --- */
+function railWaiting(c){
+  const y=new Date().getFullYear(); let w=0;
+  (c.months||[]).filter(m=>m.year===y).forEach(m=>{ const cs=m.counts||{}; w+=(cs.esperando||0)+(cs.modificado||0); });
+  return w;
+}
+function getPins(){ try{ return JSON.parse(localStorage.getItem('ke_pins')||'[]'); }catch(e){ return []; } }
+function togglePin(id,ev){ if(ev) ev.stopPropagation(); let p=getPins(); p=p.includes(id)?p.filter(x=>x!==id):[...p,id]; localStorage.setItem('ke_pins',JSON.stringify(p)); renderNav(navKeyFromHash()); }
+function filterRailClients(){
+  const inp=document.getElementById('railSearch'); if(!inp) return;
+  S.railQ=inp.value; const q=inp.value.trim().toLowerCase();
+  document.querySelectorAll('.rail-citem').forEach(el=>{ const n=el.getAttribute('data-name')||''; el.style.display=(!q||n.indexOf(q)>-1)?'':'none'; });
+}
+const _PIN_SVG='<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6z"/><path d="M12 16v4"/></svg>';
+function railClientsHtml(){
+  if(!isTeam() || !(S.boot&&S.boot.clients)) return '';
+  const pins=getPins();
+  const cs=[...S.boot.clients].sort((a,b)=>a.name.localeCompare(b.name));
+  const ordered=[...cs.filter(c=>pins.includes(c.id)), ...cs.filter(c=>!pins.includes(c.id))];
+  const inClientView = location.hash.replace(/^#\/?/,'').split('/')[0]==='c';
+  const rows=ordered.map(c=>{
+    const pinned=pins.includes(c.id), w=railWaiting(c), lm=latestMonth(c), on=inClientView && c.id===S.clientId;
+    return `<div class="rail-citem${on?' active':''}" data-name="${esc(c.name.toLowerCase())}" onclick="nav('c/${c.id}/${lm.year}/${lm.month}')" title="${esc(c.name)}">
+      <span class="rail-pin${pinned?' on':''}" onclick="togglePin('${c.id}',event)" title="${pinned?'Quitar de fijadas':'Fijar arriba'}">${_PIN_SVG}</span>
+      <span class="rail-cname">${esc(c.name)}</span>
+      ${w?`<span class="rail-cwait" title="${w} publicaciones esperando al cliente"><span class="rail-cwdot"></span>${w}</span>`:''}
+    </div>`;
+  }).join('');
+  return `<div class="rail-sep rail-ceb"></div><div class="rail-eb rail-ceb">Cuentas</div>
+    <div class="rail-search rail-ceb"><svg viewBox="0 0 24 24" class="ri"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="railSearch" placeholder="Buscar cliente…" oninput="filterRailClients()" value="${esc(S.railQ||'')}" autocomplete="off" spellcheck="false"></div>
+    <div class="rail-clist">${rows}</div>`;
+}
+function railMonthsHtml(c){
+  const ms=[...(c.months||[])].sort((a,b)=> a.year-b.year || a.month-b.month);
+  if(ms.length<2) return '';
+  const cy=new Date().getFullYear();
+  return `<div class="rail-mchips">${ms.map(m=>{
+    const on=m.year===S.year && m.month===S.month;
+    return `<span class="rail-mchip${on?' on':''}" onclick="nav('c/${c.id}/${m.year}/${m.month}')">${MESES[m.month-1]}${m.year!==cy?" '"+String(m.year).slice(2):''}</span>`;
+  }).join('')}</div>`;
+}
 function renderNav(active){
   const c = client();
   const inClient = active==='plan'||active==='pub'||active==='feed';
@@ -1206,20 +1541,38 @@ function renderNav(active){
     tabs.push(['feed','Feed preview', ()=>`nav('c/${c.id}/${S.year}/${S.month}/feed')`]);
   }
   const nPend = (S.pend||[]).length;
-  $('nav').innerHTML = `<nav class="ke-nav">
-    <div class="ke-nav-logo"><img src="${LOGO}" style="width:28px;height:28px;object-fit:contain"><span class="nav-sm-hide">PLANIFICACIONES</span></div>
-    ${isTeam() ? `<div class="ke-nav-tab ${active==='dash'?'active':''}" onclick="nav('')">Clientes</div>` : ''}
-    ${showClientTabs && isTeam() ? `<div class="nav-client"><span class="dot"></span>${esc(c.name)}</div>` : ''}
-    ${tabs.filter(t=>t[0]!=='dash').map(t=>`<div class="ke-nav-tab ${active===t[0]?'active':''}" onclick="${t[2]()}">${t[1]}</div>`).join('')}
-    <div class="ke-nav-right">
-      ${liveIndHtml()}
-      <span class="bell ${nPend?'has':''}" title="Notificaciones / pendientes" onclick="nav('pend')">🔔${nPend?`<span class="bell-badge">${nPend>9?'9+':nPend}</span>`:''}</span>
-      <span class="nav-sm-hide">${S.boot.role==='equipo'?'Equipo':'Cliente'}${myName()? ' · '+esc(myName()):''}</span>
-      ${S.session?'':`<span onclick="askName()" title="Cambiar nombre">✎</span>`}
-      <span class="ke-sec-act nav-sm-refresh" style="color:var(--ke-soft);border-color:rgba(230,230,230,.25)" onclick="refresh()" title="Trae los últimos cambios de tus compañeros"><span class="nav-sm-hide">⟳ Actualizar datos</span><span class="nav-sm-only" style="display:none">⟳</span></span>
-      <span onclick="logout()" title="Salir">Salir</span>
+  $('nav').innerHTML = `<nav class="ke-nav ke-rail">
+    <div class="rail-home" onclick="nav('')" title="Ir al inicio">
+      <img src="${LOGO}" style="width:26px;height:26px;object-fit:contain">
+      <span class="rail-wm">PLANIFICACIONES<small>Krab-e</small></span>
+    </div>
+    <div class="rail-scroll">
+      <div class="rail-eb">Principal</div>
+      ${isTeam() ? `<div class="rail-item ${active==='dash'?'active':''}" onclick="nav('')"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="rl-tx">Clientes</span></div>` : ''}
+      <div class="rail-item ${active==='pend'?'active':''}" onclick="nav('pend')"><svg viewBox="0 0 24 24" class="ri"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="rl-tx">Pendientes</span>${nPend?`<span class="rail-count">${nPend>9?'9+':nPend}</span>`:''}</div>
+      ${showClientTabs && c ? `<div class="rail-sep"></div>
+        <div class="rail-eb">Cuenta activa</div>
+        <div class="rail-client"><span class="dot"></span><span class="rl-tx">${esc(c.name)}</span></div>
+        ${railMonthsHtml(c)}
+        <div class="rail-item ${active==='plan'?'active':''}" onclick="nav('c/${c.id}/${S.year}/${S.month}')"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span class="rl-tx">Plan mensual</span></div>
+        <div class="rail-item ${active==='feed'?'active':''}" onclick="nav('c/${c.id}/${S.year}/${S.month}/feed')"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><span class="rl-tx">Feed preview</span></div>
+        ${isTeam()?`<div class="rail-item rail-share" onclick="openShare('${c.id}')" title="Compartir la planificación con el cliente"><svg viewBox="0 0 24 24" class="ri"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg><span class="rl-tx">Compartir con cliente</span></div>`:''}` : ''}
+      ${railClientsHtml()}
+    </div>
+    <div class="rail-bottom">
+      <div class="rail-liverow">${liveIndHtml()}</div>
+      <div class="rail-item" onclick="refresh()" title="Trae los últimos cambios de tus compañeros"><svg viewBox="0 0 24 24" class="ri"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="rl-tx">Actualizar datos</span></div>
+      ${isTeam()?`<div class="rail-item" onclick="openTeam()" title="Gestionar el equipo y las notificaciones de Slack"><svg viewBox="0 0 24 24" class="ri"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg><span class="rl-tx">Equipo y Slack</span></div>`:''}
+      <div class="rail-user">
+        <span class="rail-av">${(myName()||(S.boot.role==='equipo'?'E':'C')).slice(0,1).toUpperCase()}</span>
+        <span class="rail-umeta"><b>${S.boot.role==='equipo'?'Equipo':'Cliente'}</b><small>${myName()?esc(myName()):'—'}</small></span>
+        ${S.session?'':`<span class="rail-ic" onclick="event.stopPropagation();askName()" title="Cambiar nombre">✎</span>`}
+        <span class="rail-ic rail-out" onclick="event.stopPropagation();logout()" title="Salir">⇥</span>
+      </div>
+      <div class="rail-collapse" onclick="toggleRail()" title="Contraer / expandir menú"><svg viewBox="0 0 24 24" class="ri"><path d="M15 6l-6 6 6 6"/></svg><span class="rl-tx">Contraer menú</span></div>
     </div>
   </nav>`;
+  if(S.railQ) filterRailClients();
 }
 function askName(){ const n=prompt('Tu nombre (aparece en los comentarios):', myName()); if(n!==null){ localStorage.setItem('ke_name', n.trim()); route(); } }
 async function refresh(){ await reboot(); await loadPendings(); await route(); toast('Actualizado'); }
@@ -1316,7 +1669,6 @@ function planToolbar(c, p){
   return `<div class="ke-tbar">
     ${drive}
     <span class="tbtn" onclick="openMoveMany()" title="Mover contenidos a otro mes">⇄ Mover contenidos</span>
-    <span class="tbtn share-glow" onclick="openShare('${c.id}')" title="Compartir la planificación con el cliente">◆ Compartir con cliente</span>
     <span class="tbtn" onclick="openBulk()" title="Cambiar el estado de todas las publicaciones del mes">◷ Estado de toda la planificación</span>
     <span class="tbtn danger" onclick="deletePlan()" title="Eliminar este mes">🗑 Eliminar mes</span>
   </div>`;
@@ -1345,12 +1697,20 @@ function progressPanel(pubs, c){
   pubs.forEach(p=>{ if(OBJETIVOS.includes(p.objective)) counts[p.objective]++; else sinObj++; });
   const seg = total>0 ? OBJETIVOS.map(o=>{ const n=counts[o]; return n?`<span class="pp-seg" style="width:${(n/total*100)}%;background:${OBJ_COLORS[o]}" title="${o}: ${n}"></span>`:''; }).join('')+(sinObj?`<span class="pp-seg" style="width:${(sinObj/total*100)}%;background:rgba(230,230,230,.15)" title="Sin objetivo: ${sinObj}"></span>`:'') : '';
   const legend = OBJETIVOS.map(o=>{ const n=counts[o]; const pct=total?Math.round(n/total*100):0; return `<span class="pp-leg"><span class="pp-dot" style="background:${OBJ_COLORS[o]}"></span>${o} · <b>${pct}%</b></span>`; }).join('') + (sinObj?`<span class="pp-leg"><span class="pp-dot" style="background:rgba(230,230,230,.2)"></span>Sin objetivo · <b>${Math.round(sinObj/total*100)}%</b></span>`:'');
-  return `<div class="pp-panel">
-    <div class="pp-h">Avance del mes · presupuesto vs planificado</div>
+  const bars = `
     ${bar('Posteos de feed', feedPlanned, feedBudget)}
     ${bar('Historias', stPlanned, stBudget)}
     <div class="pp-h" style="margin-top:14px">Foco de comunicación${total?'':' — sin publicaciones aún'}</div>
-    ${total?`<div class="pp-track pp-multi">${seg}</div><div class="pp-legend">${legend}</div>`:''}
+    ${total?`<div class="pp-track pp-multi">${seg}</div><div class="pp-legend">${legend}</div>`:''}`;
+  const summary = `Posteos ${feedPlanned}${feedBudget?'/'+feedBudget:''} · Historias ${stPlanned}${stBudget?'/'+stBudget:''}`;
+  return {bars, summary};
+}
+/* Acordeón compacto y colapsado del avance/presupuesto (ahorra espacio, mobile-friendly) */
+function scopeAccordion(pubs, c, openByDefault){
+  const s = progressPanel(pubs, c);
+  return `<div class="pp-acc">
+    <button type="button" class="pp-sum" onclick="toggleCalAcc(this)"><span class="pp-sum-t">Avance del mes · presupuesto</span><span class="pp-sum-v">${s.summary}</span><span class="pp-chev" aria-hidden="true">▾</span></button>
+    <div class="pp-body">${s.bars}</div>
   </div>`;
 }
 function _cliPieces(pb){ return (pb.pieces||[]).slice().sort((a,b)=>a.idx-b.idx); }
@@ -1370,30 +1730,62 @@ function renderClientPlan(){
   const review=pubs.filter(pb=>pb.status==='esperando'||pb.status==='modificado');
   const approved=pubs.filter(pb=>pb.status==='aprobado'||pb.status==='programado'||pb.status==='publicado');
   const actionable=review.filter(pb=>pubVisibleToClient(pb));
-  const card=(pb)=>{ const p1=_cliFirst(pb); const rc=(pb.type==='stories'||pb.type==='reel')?'r916':(pb.type==='carrusel'||pb.type==='flyer')?'r34':'r45';
-    const st=_cliStat(pb), badge=_cliBadge(pb);
+  const n=actionable.length;
+  const chipFor=(pb)=>{
+    if(pb.status==='aprobado'||pb.status==='programado'||pb.status==='publicado') return ['ok','Aprobado'];
+    if((pb.status==='esperando'||pb.status==='modificado') && pubVisibleToClient(pb)) return ['review','Para revisar'];
+    return ['prep','En preparación'];
+  };
+  const card=(pb)=>{ const p1=_cliFirst(pb); const rc=(pb.type==='stories'||pb.type==='reel')?'r916':'';
+    const ch=chipFor(pb); const done=ch[0]==='ok';
     const canDo = canAct && pubVisibleToClient(pb) && (pb.status==='esperando'||pb.status==='modificado');
-    return `<div class="cli-card" onclick="nav('c/${c.id}/${S.year}/${S.month}/pub/${pb.id}')">
-      <div class="cli-thumb ${rc}">${p1&&p1.preview_url?`<img src="${esc(p1.preview_url)}" loading="lazy">`:`<span>${esc(TYPES[pb.type])}</span>`}${pubHasVideo(pb)?'<span class="vid-tag">▶ Video</span>':(badge?`<span class="cli-badge">${badge}</span>`:'')}</div>
-      <div class="cli-info">
-        <div class="cli-date">${TYPES[pb.type]} · ${fdate(pb.date)}</div>
-        <div class="cli-title">${esc(pb.title)||'Sin título'}</div>
-        <div class="cli-foot"><span class="cli-schip ${st[0]}">${st[1]}</span>
-          ${canDo?`<span class="qmini" onclick="event.stopPropagation()">
-            <span class="qtip"><button class="ch" aria-label="Pedir cambio" onclick="grOpen('${pb.id}',true)">✎</button><span class="tt">Pedir cambio</span></span>
-            <span class="qtip"><button class="ok" aria-label="Aprobar" onclick="cardApprove('${pb.id}')">✓</button><span class="tt">Aprobar</span></span>
-          </span>`:''}
-        </div>
+    return `<div class="cv-card">
+      <div class="cv-thumb ${rc}" onclick="nav('c/${c.id}/${S.year}/${S.month}/pub/${pb.id}')">
+        <span class="cv-chip ${ch[0]}"><span class="d"></span>${ch[1]}</span>
+        ${p1&&p1.preview_url?`<img src="${esc(p1.preview_url)}" loading="lazy" style="width:100%;height:100%;object-fit:cover">`:`<span class="ph">${esc(TYPES[pb.type])}</span>`}
+        ${pubHasVideo(pb)?'<span class="vtag">▶ Video</span>':''}
+      </div>
+      <div class="cv-body">
+        <div class="cv-meta">${TYPES[pb.type]} · ${fdate(pb.date)}</div>
+        <div class="cv-ttl">${esc(pb.title)||'Sin título'}</div>
+        ${pb.objective?`<div class="cv-obj">${esc(pb.objective)}</div>`:''}
+        ${canDo?`<div class="cv-acts">
+          <button class="cv-btn chg" onclick="event.stopPropagation();grOpen('${pb.id}',true)"><span class="ic">✎</span> Pedir cambio</button>
+          <button class="cv-btn app" onclick="event.stopPropagation();cardApprove('${pb.id}')"><span class="ic">✓</span> Aprobar</button>
+        </div>`:(done?`<div class="cv-doneline">✓ Aprobado</div>`:'')}
       </div></div>`; };
+  const lead = n
+    ? `Tenés <b>${n} contenido${n>1?'s':''}</b> esperando tu aprobación. Abrí cada uno, miralo como se va a ver publicado y <b>aprobalo</b> o <b>pedí un cambio</b>.`
+    : `Por ahora no tenés nada para revisar. Cuando el equipo deje contenido listo, te va a aparecer acá.`;
   $('app').innerHTML=`<div class="wrap">
-    <div class="ke-pg-header"><div><div class="ke-eyebrow">${esc(c.name)}</div><div class="ke-pg-title">TU PLANIFICACIÓN · ${MESES_L[S.month-1].toUpperCase()} ${S.year}</div><div class="ke-pg-sub" style="margin-bottom:14px">Revisá los contenidos, dejá tu feedback y aprobá cada uno.</div>${periodHtml(c)}</div>
-      <div class="ke-pg-stat"><div class="ke-pg-stat-val">${actionable.length}</div><div class="ke-pg-stat-lbl">Para revisar</div></div></div>
-    <div class="ke-sec-head"><span class="ke-sec-label">Calendario · ${MESES_L[S.month-1]} ${S.year}</span></div>
-    <div class="ke-block"><div class="ke-bc">${calHtml(pubs)}</div><div class="cal-legend">${STEP_STATUSES.map(sx=>`<span><span class="dot ${sx[2]}"></span>${sx[1]}</span>`).join('')}</div></div>
-    <div class="ke-sec-head"><span class="ke-sec-label">Para revisar y aprobar</span></div>
-    ${canAct && actionable.length? `<button class="gr-cta" onclick="grStart()"><span style="font-size:16px">▶</span> Revisar guiado · ${actionable.length} pendiente${actionable.length>1?'s':''}</button>`:''}
-    ${review.length? `<div class="cli-grid">${review.map(pb=>card(pb)).join('')}</div>` : `<div class="ke-note"><p>No hay contenidos esperando tu revisión ahora mismo. Cuando el equipo deje algo listo, va a aparecer acá.</p></div>`}
-    ${approved.length? `<div class="ke-sec-head"><span class="ke-sec-label">Ya aprobados</span></div><div class="cli-grid">${approved.map(pb=>card(pb)).join('')}</div>`:''}
+    <div class="cv-hero">
+      <div>
+        <div class="cv-eyebrow">${esc(c.name)}</div>
+        <div class="cv-title">TU PLANIFICACIÓN · ${MESES_L[S.month-1].toUpperCase()} ${S.year}</div>
+        <div class="cv-lead">${lead}</div>
+        <div style="margin-top:14px">${periodHtml(c)}</div>
+      </div>
+      <div class="cv-right">
+        <div class="cv-count"><b>${n}</b><span>Para revisar</span></div>
+        ${canAct && n? `<button class="cv-cta" onclick="grStart()">▶ Revisar y aprobar (${n})</button>`:''}
+      </div>
+    </div>
+    ${canAct && n? `<div class="cv-steps">
+      <div class="cv-step"><span class="cv-stepn">1</span><span class="cv-steptx"><b>Mirá el contenido</b><span>Tocá una pieza para verla como se va a publicar.</span></span></div>
+      <div class="cv-step"><span class="cv-stepn">2</span><span class="cv-steptx"><b>Aprobá o pedí un cambio</b><span>Si te gusta, Aprobar. Si querés ajustar algo, Pedir cambio y contanos qué.</span></span></div>
+      <div class="cv-step"><span class="cv-stepn">3</span><span class="cv-steptx"><b>Listo</b><span>Le llega a tu equipo al instante.</span></span></div>
+    </div>`:''}
+    <div class="cv-calacc">
+      <button type="button" class="cv-calsum" onclick="toggleCalAcc(this)"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span class="t">Calendario y avance del mes</span><span class="pp-chev" aria-hidden="true">▾</span></button>
+      <div class="cv-calbody">
+        <div class="pp-panel" style="margin-bottom:14px">${progressPanel(pubs,c).bars}</div>
+        <div class="cv-callbl">Solo para ubicarte: qué día sale cada contenido. Para revisar, usá las tarjetas de abajo.</div>
+        <div class="ke-block" style="margin:0"><div class="ke-bc">${calHtml(pubs)}</div><div class="cal-legend">${STEP_STATUSES.map(sx=>`<span><span class="dot ${sx[2]}"></span>${sx[1]}</span>`).join('')}</div></div>
+      </div>
+    </div>
+    <div class="cv-sec"><h3>Para revisar</h3>${review.length?`<span class="ct">${review.length}</span>`:''}<span class="rule"></span></div>
+    ${review.length? `<div class="cv-grid">${review.map(pb=>card(pb)).join('')}</div>` : `<div class="ke-note"><p>No hay contenidos esperando tu revisión ahora mismo. Cuando el equipo deje algo listo, va a aparecer acá.</p></div>`}
+    ${approved.length? `<div class="cv-sec"><h3>Ya aprobados</h3><span class="ct">${approved.length}</span><span class="rule"></span></div><div class="cv-grid done">${approved.map(pb=>card(pb)).join('')}</div>`:''}
   </div>`;
 }
 /* ===== Revisión guiada (overlay) ===== */
@@ -1402,18 +1794,19 @@ function grLayer(){ let e=document.getElementById('grlayer'); if(!e){ e=document
 function grActionable(){ return (S.plan&&S.plan.publications||[]).filter(pb=>pubVisibleToClient(pb) && (pb.status==='esperando'||pb.status==='modificado')); }
 function grStart(){ const list=grActionable(); if(!list.length){ toast('No hay contenidos pendientes'); return; } GR={list:list.map(p=>p.id),i:0,guided:true}; grRenderCurrent(); }
 function grOpen(pubId, withSheet){ GR={list:[pubId],i:0,guided:false}; grRenderCurrent(); if(withSheet) setTimeout(()=>grSheet(true),280); }
-function grClose(){ const e=document.getElementById('grlayer'); if(e) e.innerHTML=''; if(!isTeam()) renderClientPlan(); }
+function grClose(){ const e=document.getElementById('grlayer'); if(e) e.innerHTML=''; document.body.classList.remove('grov-lock'); if(!isTeam()) renderClientPlan(); }
 function grCurrentPub(){ const id=GR.list[GR.i]; return (S.plan&&S.plan.publications||[]).find(p=>p.id===id); }
 function grDoneChip(k){ return k==='ok'?'<div class="gr-done ok">✓ Aprobado</div>':'<div class="gr-done ch">✎ Cambios pedidos · te avisamos cuando esté</div>'; }
 function grRenderCurrent(){
   const pb=grCurrentPub(); if(!pb) return grFinish();
   const c=client();
+  document.body.classList.add('grov-lock');
   const acted = ['aprobado','programado','publicado'].includes(pb.status)?'ok':(pb.status==='modificando'?'ch':null);
   grLayer().innerHTML=`<div class="grov" onclick="if(event.target===this)grClose()">
     <div class="grbox">
       <div class="gr-top">
         ${GR.guided?`<span class="gp">${GR.i+1} / ${GR.list.length}</span>`:`<span class="gsub">${TYPES[pb.type]} · ${fdate(pb.date)}</span>`}
-        <span class="x" onclick="grClose()" title="Cerrar">✕</span>
+        <button class="gr-x" onclick="grClose()" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
       <div class="gr-scroll">
         <div class="gr-title">${esc(pb.title)||TYPES[pb.type]}</div>
@@ -1424,17 +1817,18 @@ function grRenderCurrent(){
           <button class="gr-btn ch" onclick="grSheet(true)"><span class="ic">✎</span> Pedir cambio</button>
           <button class="gr-btn ok" onclick="grApprove()"><span class="ic">✓</span> Aprobar</button>
         </div>`}</div>
+      <div class="gr-sheet-ov" id="grsheetov" onclick="grSheet(false)"></div>
       <div class="gr-sheet" id="grsheet">
-        <h4>¿Qué querés ajustar?</h4>
+        <div class="gr-sheet-head"><h4>¿Qué querés ajustar?</h4><button class="gr-sheet-x" onclick="grSheet(false)" aria-label="Cancelar">✕</button></div>
         <p>Tocá lo que aplique y contanos. Cuanto más claro, más rápido lo resolvemos.</p>
         <div class="gr-chips" id="grchips">${['Cambiar el texto','Otra foto / video','Estética / color','Cambiar la fecha','Otro'].map(t=>`<span class="gr-chip" onclick="this.classList.toggle('on')">${t}</span>`).join('')}</div>
         <textarea id="grcmt" placeholder="Escribí acá tu comentario…"></textarea>
-        <button class="gr-send" onclick="grSendChange()">Enviar y seguir</button>
+        <button class="gr-send" onclick="grSendChange()">Enviar${GR.guided?' y seguir':''}</button>
       </div>
     </div>
   </div>`;
 }
-function grSheet(open){ const s=document.getElementById('grsheet'); if(!s) return; s.classList.toggle('open',!!open); if(open){ const t=document.getElementById('grcmt'); if(t) setTimeout(()=>t.focus(),260); } }
+function grSheet(open){ const s=document.getElementById('grsheet'); if(!s) return; s.classList.toggle('open',!!open); const ov=document.getElementById('grsheetov'); if(ov) ov.classList.toggle('show',!!open); if(open){ const t=document.getElementById('grcmt'); if(t) setTimeout(()=>t.focus(),260); } }
 async function _cliSetStatus(pubId, st){
   await rpc('api_set_status',{p_token:S.token,p_pub_id:pubId,p_status:st,p_author:myName()||'Cliente'});
   const p=(S.plan&&S.plan.publications||[]).find(x=>x.id===pubId); if(p){ const o=p.status; p.status=st; (p.history=p.history||[]).push({at:new Date().toISOString(),author:myName(),from:o,to:st}); }
@@ -1523,7 +1917,7 @@ function renderPlan(){
     </div>
     <div class="ke-cmdbar">
       ${planToolbar(c,p)}
-      ${progressPanel(pubs,c)}
+      ${scopeAccordion(pubs,c)}
     </div>
     <div class="ke-grid-2">
       ${briefField('brief_strategy','Bajada de estrategia general del mes','Ej: qué buscamos lograr este mes y el norte de la comunicación…')}
@@ -2329,74 +2723,21 @@ async function isAnimatedPng(file){
   }
   return true;
 }
-/* ---- Parámetros de optimización de previews (v67) ----
-   Antes: 1920px y calidad 0.85, siempre. Eso achicaba artes grandes sin vuelta
-   atrás y recomprimía JPGs que ya venían comprimidos. */
-const PREVIEW_MAX_PX       = 2560;              // lado mayor
-const PREVIEW_QUALITY      = 0.92;              // calidad WebP
-const PREVIEW_SKIP_BYTES   = 1.5*1024*1024;     // si ya es chico, no se toca
-const PREVIEW_MAX_UPLOAD_MB= 8;                 // límite del archivo YA optimizado
-const PREVIEW_MAX_SOURCE_MB= 25;                // límite del archivo original
-
-// Detecta un perfil de color que NO sea sRGB (Adobe RGB, Display P3, ProPhoto).
-// El canvas aplana todo a sRGB, así que esas piezas se suben sin convertir: si
-// no, el cliente aprueba un color distinto del que se va a publicar.
-// Ante cualquier duda devuelve false y se comprime como siempre.
-async function hasNonSrgbProfile(file){
-  try{
-    const b=new Uint8Array(await file.arrayBuffer());
-    const ascii=(from,len)=>{ let s=''; const end=Math.min(b.length,from+len);
-      for(let i=from;i<end;i++){ const c=b[i]; s+=(c>=32&&c<127)?String.fromCharCode(c):' '; }
-      return s; };
-
-    if(file.type==='image/png'){
-      let pos=8;
-      while(pos+12<=b.length){
-        const len=(b[pos]<<24|b[pos+1]<<16|b[pos+2]<<8|b[pos+3])>>>0;
-        const name=ascii(pos+4,4);
-        if(name==='iCCP') return !/sRGB/i.test(ascii(pos+8,80)); // nombre del perfil
-        if(name==='IDAT' || name==='IEND') return false;
-        if(len>b.length-pos-12) return false;
-        pos+=12+len;
-      }
-      return false;
-    }
-
-    // JPEG: marcador APP2 con el identificador ICC_PROFILE
-    let pos=2;
-    while(pos+4<=b.length && b[pos]===0xFF){
-      const marker=b[pos+1], len=(b[pos+2]<<8)|b[pos+3];
-      if(marker===0xDA || marker===0xD9) break;   // arranca la imagen
-      if(len<2) break;
-      if(marker===0xE2 && ascii(pos+4,11)==='ICC_PROFILE'){
-        return !/sRGB/i.test(ascii(pos+4,Math.min(len,4096)));
-      }
-      pos+=2+len;
-    }
-    return false;
-  }catch(e){ return false; }
-}
-
 async function optimizePreview(file){
   if(!['image/jpeg','image/png'].includes(file.type)) return file;
   try{
     if(file.type==='image/png' && await isAnimatedPng(file)) return file;
-    if(await hasNonSrgbProfile(file)) return file;
     const url=URL.createObjectURL(file);
     try{
       const image=new Image(); image.src=url; await image.decode();
       if(!image.naturalWidth || !image.naturalHeight) return file;
-      const mayor=Math.max(image.naturalWidth,image.naturalHeight);
-      // Ya entra en el límite y pesa poco: se sube tal cual. Evita la pérdida
-      // generacional de recomprimir algo que ya estaba comprimido.
-      if(file.size<=PREVIEW_SKIP_BYTES && mayor<=PREVIEW_MAX_PX) return file;
-      const scale=Math.min(1,PREVIEW_MAX_PX/mayor);
+      const scale=Math.min(1,1920/Math.max(image.naturalWidth,image.naturalHeight));
       const canvas=document.createElement('canvas');
       canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
       canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
       const ctx=canvas.getContext('2d',{alpha:true}); if(!ctx) return file;
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',PREVIEW_QUALITY));
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.85));
       if(!blob || blob.type!=='image/webp' || blob.size>=file.size) return file;
       return new File([blob],file.name.replace(/\.[^.]*$/,'')+'.webp',{type:'image/webp',lastModified:file.lastModified});
     } finally { URL.revokeObjectURL(url); }
@@ -2409,15 +2750,10 @@ async function doUpload(idx, f){
   const targetPieceId=targetPiece.id, targetToken=S.token;
   const isImg=/^image\//.test(f.type), isVid=/^video\//.test(f.type);
   if(!isImg && !isVid){ toast('Tiene que ser una imagen o un video', true); return; }
-  const lim = isVid ? 50 : PREVIEW_MAX_SOURCE_MB;
+  const lim = isVid ? 50 : 8;
   if(f.size > lim*1024*1024){ toast('Máx. '+lim+' MB'+(isVid?' por video (usá un clip liviano)':' por imagen'), true); return; }
   toast(isVid?'Subiendo video…':'Subiendo…');
   const uploadFile=isImg ? await optimizePreview(f) : f;
-  // El límite real se controla sobre el archivo YA optimizado: antes un PNG de
-  // 12 MB se rechazaba sin intentarlo, cuando habría quedado en 400 KB.
-  if(isImg && uploadFile.size > PREVIEW_MAX_UPLOAD_MB*1024*1024){
-    toast('La imagen sigue pesando más de '+PREVIEW_MAX_UPLOAD_MB+' MB después de optimizar. Subí una versión más liviana.', true); return;
-  }
   const ext = (uploadFile.name.split('.').pop()||(isVid?'mp4':'jpg')).toLowerCase();
   const path = `${targetPubId}/${idx}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
   const {error} = await sb.storage.from('previews').upload(path, uploadFile, {upsert:false, contentType:uploadFile.type, cacheControl:'31536000'});
@@ -2514,15 +2850,42 @@ function modalShell(id,title,body,footer){
 function openModal(){} // el shell ya se inserta abierto
 function closeModal(){ $('modals').innerHTML=''; }
 
-function openNewClient(){
+/* ===== Roster de equipo + multi-select de responsables ===== */
+async function ensureTeamList(){ if(!S.teamList){ try{ S.teamList = await rpc('api_list_team',{p_token:S.token}) || []; }catch(e){ S.teamList=[]; } } return S.teamList; }
+function _mselNames(csv){ return (csv||'').split(',').map(s=>s.trim()).filter(Boolean); }
+function mselChips(sel){ return sel.length? sel.map(s=>`<span class="msel-chip">${esc(s)}</span>`).join('') : '<span class="msel-ph">Elegí uno o varios…</span>'; }
+function roleSelect(id, label, csv){
+  const sel=_mselNames(csv);
+  const names=(S.teamList||[]).filter(m=>m.active && (m.name||'').trim()).map(m=>m.name.trim());
+  sel.forEach(s=>{ if(!names.includes(s)) names.push(s); });   // conserva nombres cargados a mano (freelancers)
+  const opts=names.length? names.map(n=>`<div class="msel-opt ${sel.includes(n)?'on':''}" data-n="${esc(n)}" onclick="mselToggle('${id}',this)"><span class="ck">${sel.includes(n)?'✓':''}</span>${esc(n)}</div>`).join('')
+    : '<div class="msel-ph" style="padding:8px">Cargá miembros en “Equipo y Slack”.</div>';
+  return `<div class="field"><label>${label}</label>
+    <div class="msel" id="msel-${id}">
+      <input type="hidden" id="${id}" value="${esc(sel.join(', '))}">
+      <div class="msel-box" onclick="event.stopPropagation();mselOpen('${id}')">${mselChips(sel)}</div>
+      <div class="msel-pop">${opts}</div>
+    </div></div>`;
+}
+function mselOpen(id){ const el=document.getElementById('msel-'+id); const was=el.classList.contains('open'); document.querySelectorAll('.msel.open').forEach(m=>m.classList.remove('open')); if(!was) el.classList.add('open'); }
+function mselToggle(id, el){
+  const name=el.getAttribute('data-n'); const hid=document.getElementById(id); let sel=_mselNames(hid.value);
+  if(sel.includes(name)){ sel=sel.filter(x=>x!==name); el.classList.remove('on'); el.querySelector('.ck').textContent=''; }
+  else { sel.push(name); el.classList.add('on'); el.querySelector('.ck').textContent='✓'; }
+  hid.value=sel.join(', ');
+  const box=document.querySelector('#msel-'+id+' .msel-box'); if(box) box.innerHTML=mselChips(sel);
+}
+document.addEventListener('click', e=>{ if(!e.target.closest('.msel')) document.querySelectorAll('.msel.open').forEach(m=>m.classList.remove('open')); });
+async function openNewClient(){
   const now=new Date();
+  await ensureTeamList();
   $('modals').innerHTML = modalShell('mNew','Nuevo cliente',`
     <div class="ke-grid-2" style="margin-bottom:0">
       <div class="field"><label>Nombre del cliente</label><input type="text" id="ncName" placeholder="Ej: Lucky Brand"></div>
       <div class="field"><label>Industria / rubro</label><input type="text" id="ncInd" placeholder="Ej: Moda / Denim"></div>
-      <div class="field"><label>CM asignado</label><input type="text" id="ncCm" placeholder="Nombre"></div>
-      <div class="field"><label>Diseñador asignado</label><input type="text" id="ncDg" placeholder="Nombre"></div>
-      <div class="field"><label>PM (si tiene)</label><input type="text" id="ncPm" placeholder="Nombre del PM"></div>
+      ${roleSelect('ncCm','CM asignado (uno o varios)')}
+      ${roleSelect('ncDg','Diseñador asignado (uno o varios)')}
+      ${roleSelect('ncPm','Ejecutivo / PM (si tiene)')}
       <div class="field"><label>Posteos por mes</label><input type="text" id="ncPosts" placeholder="Ej: 12"></div>
       <div class="field"><label>Historias por mes</label><input type="text" id="ncStories" placeholder="Ej: 20"></div>
       <div class="field"><label>Canales</label><input type="text" id="ncCh" placeholder="IG, LinkedIn, Email…"></div>
@@ -2589,15 +2952,16 @@ async function toggleMember(email, el){
   await rpc('api_toggle_member',{p_token:S.token,p_email:email,p_active:el.classList.contains('on')});
   toast('Guardado');
 }
-function openEditClient(cid){
+async function openEditClient(cid){
   const c = S.boot.clients.find(x=>x.id===cid); if(!c) return;
+  await ensureTeamList();
   $('modals').innerHTML = modalShell('mEditC','Editar cliente · '+esc(c.name),`
     <div class="ke-grid-2" style="margin-bottom:0">
       <div class="field"><label>Nombre</label><input type="text" id="ecName" value="${esc(c.name)}"></div>
       <div class="field"><label>Industria / rubro</label><input type="text" id="ecInd" value="${esc(c.industry)}"></div>
-      <div class="field"><label>CM asignado</label><input type="text" id="ecCm" value="${esc(c.cm)}"></div>
-      <div class="field"><label>Diseñador asignado</label><input type="text" id="ecDg" value="${esc(c.dg)}"></div>
-      <div class="field"><label>PM (si tiene)</label><input type="text" id="ecPm" value="${esc(c.pm||'')}"></div>
+      ${roleSelect('ecCm','CM asignado (uno o varios)', c.cm)}
+      ${roleSelect('ecDg','Diseñador asignado (uno o varios)', c.dg)}
+      ${roleSelect('ecPm','Ejecutivo / PM (si tiene)', c.pm||'')}
       <div class="field"><label>Canales</label><input type="text" id="ecCh" value="${esc(c.channels)}"></div>
       <div class="field"><label>Posteos por mes</label><input type="text" id="ecPosts" value="${esc(c.monthly_posts||'')}"></div>
       <div class="field"><label>Historias por mes</label><input type="text" id="ecStories" value="${esc(c.monthly_stories||'')}"></div>
@@ -2754,8 +3118,12 @@ document.addEventListener('keydown',e=>{
 });
 try{ const _ao=new MutationObserver(()=>a11yUpgrade()); const _app=document.getElementById('app'); if(_app) _ao.observe(_app,{childList:true,subtree:true}); }catch(e){}
 
-try{ console.log('%cKrab-e · Planificaciones · build v68','color:#ff700a;font-weight:bold'); window.KE_BUILD='v68'; }catch(e){}
+try{ console.log('%cKrab-e · Planificaciones · build v66','color:#ff700a;font-weight:bold'); window.KE_BUILD='v80'; }catch(e){}
 init();
+</script>
+<script>
+function toggleRail(){document.body.classList.toggle('rail-collapsed');try{localStorage.setItem('ke_rail',document.body.classList.contains('rail-collapsed')?'1':'0')}catch(e){}}
+try{if(localStorage.getItem('ke_rail')==='1')document.body.classList.add('rail-collapsed')}catch(e){}
 </script>
 </body>
 </html>
