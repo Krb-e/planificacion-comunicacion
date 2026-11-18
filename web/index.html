@@ -2723,21 +2723,74 @@ async function isAnimatedPng(file){
   }
   return true;
 }
+/* ---- Parámetros de optimización de previews ----
+   Antes: 1920px y calidad 0.85, siempre. Eso achicaba artes grandes sin vuelta
+   atrás y recomprimía JPGs que ya venían comprimidos. */
+const PREVIEW_MAX_PX       = 2560;              // lado mayor
+const PREVIEW_QUALITY      = 0.92;              // calidad WebP
+const PREVIEW_SKIP_BYTES   = 1.5*1024*1024;     // si ya es chico, no se toca
+const PREVIEW_MAX_UPLOAD_MB= 8;                 // límite del archivo YA optimizado
+const PREVIEW_MAX_SOURCE_MB= 25;                // límite del archivo original
+
+// Detecta un perfil de color que NO sea sRGB (Adobe RGB, Display P3, ProPhoto).
+// El canvas aplana todo a sRGB, así que esas piezas se suben sin convertir: si
+// no, el cliente aprueba un color distinto del que se va a publicar.
+// Ante cualquier duda devuelve false y se comprime como siempre.
+async function hasNonSrgbProfile(file){
+  try{
+    const b=new Uint8Array(await file.arrayBuffer());
+    const ascii=(from,len)=>{ let s=''; const end=Math.min(b.length,from+len);
+      for(let i=from;i<end;i++){ const c=b[i]; s+=(c>=32&&c<127)?String.fromCharCode(c):' '; }
+      return s; };
+
+    if(file.type==='image/png'){
+      let pos=8;
+      while(pos+12<=b.length){
+        const len=(b[pos]<<24|b[pos+1]<<16|b[pos+2]<<8|b[pos+3])>>>0;
+        const name=ascii(pos+4,4);
+        if(name==='iCCP') return !/sRGB/i.test(ascii(pos+8,80)); // nombre del perfil
+        if(name==='IDAT' || name==='IEND') return false;
+        if(len>b.length-pos-12) return false;
+        pos+=12+len;
+      }
+      return false;
+    }
+
+    // JPEG: marcador APP2 con el identificador ICC_PROFILE
+    let pos=2;
+    while(pos+4<=b.length && b[pos]===0xFF){
+      const marker=b[pos+1], len=(b[pos+2]<<8)|b[pos+3];
+      if(marker===0xDA || marker===0xD9) break;   // arranca la imagen
+      if(len<2) break;
+      if(marker===0xE2 && ascii(pos+4,11)==='ICC_PROFILE'){
+        return !/sRGB/i.test(ascii(pos+4,Math.min(len,4096)));
+      }
+      pos+=2+len;
+    }
+    return false;
+  }catch(e){ return false; }
+}
+
 async function optimizePreview(file){
   if(!['image/jpeg','image/png'].includes(file.type)) return file;
   try{
     if(file.type==='image/png' && await isAnimatedPng(file)) return file;
+    if(await hasNonSrgbProfile(file)) return file;
     const url=URL.createObjectURL(file);
     try{
       const image=new Image(); image.src=url; await image.decode();
       if(!image.naturalWidth || !image.naturalHeight) return file;
-      const scale=Math.min(1,1920/Math.max(image.naturalWidth,image.naturalHeight));
+      const mayor=Math.max(image.naturalWidth,image.naturalHeight);
+      // Ya entra en el límite y pesa poco: se sube tal cual. Evita la pérdida
+      // generacional de recomprimir algo que ya estaba comprimido.
+      if(file.size<=PREVIEW_SKIP_BYTES && mayor<=PREVIEW_MAX_PX) return file;
+      const scale=Math.min(1,PREVIEW_MAX_PX/mayor);
       const canvas=document.createElement('canvas');
       canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
       canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
       const ctx=canvas.getContext('2d',{alpha:true}); if(!ctx) return file;
       ctx.drawImage(image,0,0,canvas.width,canvas.height);
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.85));
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',PREVIEW_QUALITY));
       if(!blob || blob.type!=='image/webp' || blob.size>=file.size) return file;
       return new File([blob],file.name.replace(/\.[^.]*$/,'')+'.webp',{type:'image/webp',lastModified:file.lastModified});
     } finally { URL.revokeObjectURL(url); }
@@ -2750,10 +2803,15 @@ async function doUpload(idx, f){
   const targetPieceId=targetPiece.id, targetToken=S.token;
   const isImg=/^image\//.test(f.type), isVid=/^video\//.test(f.type);
   if(!isImg && !isVid){ toast('Tiene que ser una imagen o un video', true); return; }
-  const lim = isVid ? 50 : 8;
+  const lim = isVid ? 50 : PREVIEW_MAX_SOURCE_MB;
   if(f.size > lim*1024*1024){ toast('Máx. '+lim+' MB'+(isVid?' por video (usá un clip liviano)':' por imagen'), true); return; }
   toast(isVid?'Subiendo video…':'Subiendo…');
   const uploadFile=isImg ? await optimizePreview(f) : f;
+  // El límite real se controla sobre el archivo YA optimizado: antes un PNG de
+  // 12 MB se rechazaba sin intentarlo, cuando habría quedado en 400 KB.
+  if(isImg && uploadFile.size > PREVIEW_MAX_UPLOAD_MB*1024*1024){
+    toast('La imagen sigue pesando más de '+PREVIEW_MAX_UPLOAD_MB+' MB después de optimizar. Subí una versión más liviana.', true); return;
+  }
   const ext = (uploadFile.name.split('.').pop()||(isVid?'mp4':'jpg')).toLowerCase();
   const path = `${targetPubId}/${idx}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
   const {error} = await sb.storage.from('previews').upload(path, uploadFile, {upsert:false, contentType:uploadFile.type, cacheControl:'31536000'});
@@ -3118,7 +3176,7 @@ document.addEventListener('keydown',e=>{
 });
 try{ const _ao=new MutationObserver(()=>a11yUpgrade()); const _app=document.getElementById('app'); if(_app) _ao.observe(_app,{childList:true,subtree:true}); }catch(e){}
 
-try{ console.log('%cKrab-e · Planificaciones · build v66','color:#ff700a;font-weight:bold'); window.KE_BUILD='v80'; }catch(e){}
+try{ console.log('%cKrab-e · Planificaciones · build v81','color:#ff700a;font-weight:bold'); window.KE_BUILD='v81'; }catch(e){}
 init();
 </script>
 <script>
