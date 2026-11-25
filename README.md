@@ -24,3 +24,4 @@ Sistema para planificar contenidos mensuales de clientes: espacio de trabajo par
 - Los links de cliente se arman con `location.origin`, así que **el dominio del sitio no se cambia sin dejar un redirect**: si cambia, se rompen los links ya enviados.
 
 > Nota: los zips de versiones, los backups y los archivos con datos reales de clientes quedan fuera del repo a propósito (ver `.gitignore`).
+> 
