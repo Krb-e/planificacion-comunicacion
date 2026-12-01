@@ -633,8 +633,53 @@ input:focus-visible,textarea:focus-visible{ outline:2px solid var(--ke-focus); o
 /* chips de señalización (colaboración / destacada) */
 .pchip{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:20px;border:1px solid var(--ke-border);color:var(--ke-soft);background:rgba(255,255,255,.03)}
 .pchip.hi{color:#ffd88a;border-color:rgba(255,216,138,.4);background:rgba(255,216,138,.08)}
-.pubchk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ke-text);cursor:pointer}
-.pubchk input{accent-color:var(--ke-orange);width:15px;height:15px}
+/* checks tipo tarjeta (modal de publicación) */
+.pubchk{display:flex;align-items:flex-start;gap:12px;padding:11px 13px;border:1px solid var(--ke-border);border-radius:10px;background:rgba(255,255,255,.02);cursor:pointer;transition:border-color .15s,background .15s;margin:0!important}
+.pubchk:hover{border-color:rgba(255,112,10,.35);background:rgba(255,112,10,.04)}
+.pubchk input{-webkit-appearance:none;appearance:none;width:18px;height:18px;flex:0 0 auto;border:1.5px solid rgba(230,230,230,.38);border-radius:6px;background:transparent;display:grid;place-content:center;margin:1px 0 0;padding:0;cursor:pointer;transition:background .12s,border-color .12s}
+.pubchk input::after{content:"";width:9px;height:5px;border-left:2px solid #191919;border-bottom:2px solid #191919;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .12s}
+.pubchk input:checked{background:var(--ke-orange);border-color:var(--ke-orange)}
+.pubchk input:checked::after{transform:rotate(-45deg) scale(1)}
+.pubchk:has(input:checked){border-color:rgba(255,112,10,.5);background:rgba(255,112,10,.07)}
+.pubchk input:focus-visible{outline:2px solid rgba(255,112,10,.6);outline-offset:2px}
+.pubchk .pc-t{display:block;font-size:12.5px;font-weight:700;color:var(--ke-text);line-height:1.3;letter-spacing:.01em;text-transform:none}
+.pubchk .pc-s{display:block;font-size:11px;font-weight:400;color:var(--ke-muted);margin-top:2px;line-height:1.4;text-transform:none;letter-spacing:0}
+.pubchk.ext input:checked{background:#8ab4ff;border-color:#8ab4ff}
+.pubchk.ext:has(input:checked){border-color:rgba(138,180,255,.55);background:rgba(138,180,255,.08)}
+.pubchk.gdc input:checked{background:var(--ke-purple);border-color:var(--ke-purple)}
+.pubchk.gdc:has(input:checked){border-color:rgba(192,132,252,.55);background:rgba(192,132,252,.08)}
+.pubchk-grp{display:flex;flex-direction:column;gap:8px;grid-column:span 2;margin-top:2px}
+.pubchk-h{font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ke-soft);margin:6px 0 -2px}
+/* selects y fecha del modal en estilo brand */
+.modal .field select{-webkit-appearance:none;appearance:none;padding-right:36px;cursor:pointer;background-color:rgba(255,255,255,.03);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ff700a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;transition:border-color .15s}
+.modal .field select:hover{border-color:rgba(255,112,10,.35)}
+.modal .field select:focus{outline:none;border-color:rgba(255,112,10,.55);box-shadow:0 0 0 2px rgba(255,112,10,.15)}
+.modal .field select option{background:#1c1c1e;color:var(--ke-text)}
+.modal .field input[type=date]{color-scheme:dark;cursor:pointer}
+.modal .field input[type=date]::-webkit-calendar-picker-indicator{filter:invert(55%) sepia(95%) saturate(2200%) hue-rotate(2deg) brightness(105%);cursor:pointer}
+/* etiquetas del calendario */
+.cal-tag{margin-left:auto;flex:0 0 auto;font-size:7.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:0 4px;line-height:1.5;border:1px solid transparent}
+.cal-tag.ext{color:#a9c6ff;background:rgba(138,180,255,.16);border-color:rgba(138,180,255,.35)}
+.cal-tag.gdc{color:#d8b4fe;background:rgba(192,132,252,.16);border-color:rgba(192,132,252,.38)}
+.pp-fill.gdc{background:var(--ke-purple)}
+.pchip.gdc{color:#d8b4fe;border-color:rgba(192,132,252,.4);background:rgba(192,132,252,.08)}
+.pp-gdclbl{color:#d8b4fe;font-weight:700;font-size:10px}
+/* aviso central de presupuesto */
+.bud-ov{position:fixed;inset:0;z-index:620;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;animation:grfade .2s}
+.bud-box{position:relative;width:100%;max-width:440px;background:rgba(28,28,30,.94);border:1px solid rgba(255,112,10,.5);border-radius:18px;padding:28px 24px 22px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.9),0 0 44px rgba(255,112,10,.2)}
+.bud-x{position:absolute;top:10px;right:10px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;cursor:pointer;color:var(--ke-soft);font-size:16px;background:rgba(255,255,255,.05);border:1px solid var(--ke-border)}
+.bud-x:hover{background:rgba(255,255,255,.1);color:var(--ke-text)}
+.bud-ic{width:54px;height:54px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:rgba(255,112,10,.14);border:1px solid rgba(255,112,10,.45);color:var(--ke-orange)}
+.bud-ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bud-eb{font-size:11px;font-weight:800;letter-spacing:.26em;color:var(--ke-orange);margin-bottom:8px}
+.bud-p.sm{font-size:11.5px;color:var(--ke-muted);margin:0 0 16px}
+.bud-t{font-family:'Bitroad',sans-serif;font-size:21px;letter-spacing:.02em;color:var(--ke-text);margin-bottom:8px}
+.bud-p{font-size:13px;line-height:1.6;color:var(--ke-soft);margin:0 0 14px}
+.bud-rows{display:flex;flex-direction:column;gap:7px;margin:0 0 14px;text-align:left}
+.bud-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;padding:9px 12px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--ke-border)}
+.bud-row b{color:var(--ke-orange)}
+.bud-row small{display:block;font-size:10.5px;color:var(--ke-muted);font-weight:400}
+.bud-btn{width:100%;padding:13px 16px;font-size:12px}
 /* ==== finde + traído cliente/GDC (externo) + feriados + fin de semana ==== */
 .pp-track.split .pp-fill{border-radius:0}
 .pp-fill.ext{background:#8ab4ff}
@@ -1764,14 +1809,14 @@ function progressPanel(pubs, c){
   const stExt=pubs.filter(p=>isStory(p)&&p.externo).reduce((a,p)=>a+Math.max(1,(p.pieces||[]).length),0);
   const feedBudget=parseInt(String((c&&c.monthly_posts)||'').replace(/\D/g,''))||0;
   const stBudget=parseInt(String((c&&c.monthly_stories)||'').replace(/\D/g,''))||0;
-  const bar=(lab,plan,bud,ext)=>{
-    ext=ext||0;
+  const bar=(lab,plan,bud,ext,gdc)=>{
+    ext=ext||0; gdc=gdc||0;
     const pct=bud>0?Math.round(plan/bud*100):(plan>0?100:0);
     const w=Math.min(100,pct), over=bud>0&&plan>bud;
-    const exW = plan>0 ? w*(ext/plan) : 0, agW = w-exW;
-    const extLbl = ext? ` <span class="pp-ext-lbl">· ${ext} cliente/GDC</span>`:'';
+    const exW = plan>0 ? w*(ext/plan) : 0, gdW = plan>0 ? w*(gdc/plan) : 0, agW = w-exW-gdW;
+    const extLbl = (ext? ` <span class="pp-ext-lbl">· ${ext} cliente</span>`:'') + (gdc? ` <span class="pp-gdclbl">· ${gdc} KrabStudio</span>`:'');
     return `<div class="pp-row"><div class="pp-lab"><span>${lab}</span><b>${plan}${bud?(' / '+bud):''}${extLbl}</b></div>
-      <div class="pp-track${ext?' split':''}"><span class="pp-fill${over?' over':''}" style="width:${agW}%"></span>${ext?`<span class="pp-fill ext" style="width:${exW}%"></span>`:''}</div>
+      <div class="pp-track${(ext||gdc)?' split':''}"><span class="pp-fill${over?' over':''}" style="width:${agW}%"></span>${ext?`<span class="pp-fill ext" style="width:${exW}%"></span>`:''}${gdc?`<span class="pp-fill gdc" style="width:${gdW}%"></span>`:''}</div>
       <div class="pp-pct">${bud?pct+'%':'—'}</div></div>`;
   };
   const total=pubs.length;
@@ -1779,11 +1824,13 @@ function progressPanel(pubs, c){
   pubs.forEach(p=>{ if(OBJETIVOS.includes(p.objective)) counts[p.objective]++; else sinObj++; });
   const seg = total>0 ? OBJETIVOS.map(o=>{ const n=counts[o]; return n?`<span class="pp-seg" style="width:${(n/total*100)}%;background:${OBJ_COLORS[o]}" title="${o}: ${n}"></span>`:''; }).join('')+(sinObj?`<span class="pp-seg" style="width:${(sinObj/total*100)}%;background:rgba(230,230,230,.15)" title="Sin objetivo: ${sinObj}"></span>`:'') : '';
   const legend = OBJETIVOS.map(o=>{ const n=counts[o]; const pct=total?Math.round(n/total*100):0; return `<span class="pp-leg"><span class="pp-dot" style="background:${OBJ_COLORS[o]}"></span>${o} · <b>${pct}%</b></span>`; }).join('') + (sinObj?`<span class="pp-leg"><span class="pp-dot" style="background:rgba(230,230,230,.2)"></span>Sin objetivo · <b>${Math.round(sinObj/total*100)}%</b></span>`:'');
-  const extTotal = feedExt+stExt;
+  const feedGdc=pubs.filter(p=>isPost(p)&&p.gdc).length;
+  const stGdc=pubs.filter(p=>isStory(p)&&p.gdc).reduce((a,p)=>a+Math.max(1,(p.pieces||[]).length),0);
+  const extTotal = feedExt+stExt, gdcTotal = feedGdc+stGdc;
   const bars = `
-    ${bar('Posteos de feed', feedPlanned, feedBudget, feedExt)}
-    ${bar('Historias', stPlanned, stBudget, stExt)}
-    ${extTotal?`<div class="pp-extleg"><span class="pp-dot" style="background:#8ab4ff"></span>Incluye <b>${extTotal}</b> traído(s) por cliente/GDC</div>`:''}
+    ${bar('Posteos de feed', feedPlanned, feedBudget, feedExt, feedGdc)}
+    ${bar('Historias', stPlanned, stBudget, stExt, stGdc)}
+    ${(extTotal||gdcTotal)?`<div class="pp-extleg" style="gap:14px;flex-wrap:wrap">${extTotal?`<span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:#8ab4ff"></span><b>${extTotal}</b> traído(s) por el cliente · UGC</span>`:''}${gdcTotal?`<span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:var(--ke-purple)"></span><b>${gdcTotal}</b> de KrabStudio · GDC</span>`:''}</div>`:''}
     <div class="pp-h" style="margin-top:14px">Foco de comunicación${total?'':' — sin publicaciones aún'}</div>
     ${total?`<div class="pp-track pp-multi">${seg}</div><div class="pp-legend">${legend}</div>`:''}`;
   const summary = `Posteos ${feedPlanned}${feedBudget?'/'+feedBudget:''} · Historias ${stPlanned}${stBudget?'/'+stBudget:''}`;
@@ -1876,8 +1923,8 @@ function renderClientPlan(){
 let GR={list:[],i:0,guided:false};
 function grLayer(){ let e=document.getElementById('grlayer'); if(!e){ e=document.createElement('div'); e.id='grlayer'; document.body.appendChild(e); } return e; }
 function grActionable(){ return (S.plan&&S.plan.publications||[]).filter(pb=>pubVisibleToClient(pb) && (pb.status==='esperando'||pb.status==='modificado')); }
-function grStart(){ const list=grActionable(); if(!list.length){ toast('No hay contenidos pendientes'); return; } GR={list:list.map(p=>p.id),i:0,guided:true}; grRenderCurrent(); }
-function grOpen(pubId, withSheet){ GR={list:[pubId],i:0,guided:false}; grRenderCurrent(); if(withSheet) setTimeout(()=>grSheet(true),280); }
+function grStart(){ const list=grActionable(); if(!list.length){ toast('No hay contenidos pendientes'); return; } GR={list:list.map(p=>p.id),i:0,guided:true}; grRenderCurrent(); clientBudgetAlert(); }
+function grOpen(pubId, withSheet){ GR={list:[pubId],i:0,guided:false}; grRenderCurrent(); clientBudgetAlert(); if(withSheet) setTimeout(()=>grSheet(true),280); }
 function grClose(){ const e=document.getElementById('grlayer'); if(e) e.innerHTML=''; document.body.classList.remove('grov-lock'); if(!isTeam()) renderClientPlan(); }
 function grCurrentPub(){ const id=GR.list[GR.i]; return (S.plan&&S.plan.publications||[]).find(p=>p.id===id); }
 function grDoneChip(k){ return k==='ok'?'<div class="gr-done ok">✓ Aprobado</div>':'<div class="gr-done ch">✎ Cambios pedidos · te avisamos cuando esté</div>'; }
@@ -2078,7 +2125,7 @@ function calHtml(pubs){
     cells += `<div class="cal-day ${isToday(d)?'today':''}${we?' we':''}${fer?' feriado':''}" ${T?`ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropPub(event,${d})"`:''}><div class="cal-num">${d}${isToday(d)?'<span class="hoy-tag">HOY</span>':''}${fer?`<span class="fer-tag ${fer[1]==='nl'?'nl':''}" title="${esc(fer[0])}">${fer[1]==='nl'?'No lab.':'Feriado'}</span>`:''}</div>
       ${T?`<span class="cal-add" onclick="openNewPub(${d})">+</span>`:''}
       ${(byDay[d]||[]).map(p=>{ const st=stForViewer(p);
-        return `<div class="cal-item" ${T?`draggable="true" ondragstart="dragPub(event,'${p.id}')" ondragend="this.classList.remove('dragging')" title="Arrastrá para mover de día"`:''} onclick="nav('c/${S.clientId}/${S.year}/${S.month}/pub/${p.id}')"><span class="dot ${st[2]}"></span>${TYPES[p.type]}${p.type==='stories'&&p.pieces.length?' ×'+p.pieces.length:''}</div>`; }).join('')}
+        return `<div class="cal-item" ${T?`draggable="true" ondragstart="dragPub(event,'${p.id}')" ondragend="this.classList.remove('dragging')" title="Arrastrá para mover de día"`:''} onclick="nav('c/${S.clientId}/${S.year}/${S.month}/pub/${p.id}')"><span class="dot ${st[2]}"></span>${TYPES[p.type]}${p.type==='stories'&&p.pieces.length?' ×'+p.pieces.length:''}${p.externo?'<span class="cal-tag ext" title="Traído por el cliente · UGC">UGC</span>':''}${p.gdc?'<span class="cal-tag gdc" title="Traído por Generación de Contenido · KrabStudio">GDC</span>':''}</div>`; }).join('')}
     </div>`;
   }
   const rem = (first.getDay()+dim)%7; if(rem) for(let i=rem;i<7;i++) cells+='<div class="cal-day empty"></div>';
@@ -2141,18 +2188,22 @@ function openNewPub(day){
       <div class="field"><label>Tipo</label><select id="npType">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
       <div class="field" style="grid-column:span 2"><label>Título / contenido</label><input type="text" id="npTitle" placeholder="Ej: Skills muriendo vs explotando"></div>
       <div class="field" style="grid-column:span 2"><label>Objetivo</label><select id="npObj"><option value="">—</option>${OBJETIVOS.map(o=>`<option>${o}</option>`).join('')}</select></div>
-      <div class="field" style="grid-column:span 2;margin-top:2px"><label class="pubchk"><input type="checkbox" id="npExt"> Traído por <b>cliente / GDC</b> · suma al avance como ítem diferenciado</label></div>
+      <div class="pubchk-grp">${originChecks({},'np')}</div>
     </div>
     <div class="ke-note" style="margin:12px 0 0"><p>Reglas: carruseles y stories admiten hasta 6 piezas (stories: máx. 6 por día). El Posteo/Flyer lleva una sola pieza.</p></div>`,
     `<button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" onclick="createPub()">Crear</button>`);
   openModal();
 }
 async function createPub(){
+  const externo=$('npExt').checked, gdc=$('npGdc').checked, type=$('npType').value;
+  const before=budgetCounts(S.plan.publications, client());
+  const after=budgetCounts((S.plan.publications||[]).concat([{type,status:'en_diseno',collab:false,externo,gdc,pieces:[]}]), client());
   const id = await rpc('api_create_publication',{p_token:S.token,p_plan_id:S.plan.id,p:{
-    date:$('npDate').value, type:$('npType').value, title:$('npTitle').value,
-    objective:$('npObj').value, externo:$('npExt').checked, author:myName()
+    date:$('npDate').value, type, title:$('npTitle').value,
+    objective:$('npObj').value, externo, gdc, author:myName()
   }});
   closeModal(); await reboot(); nav(`c/${S.clientId}/${S.year}/${S.month}/pub/${id}`); toast('Publicación creada');
+  budgetNotify(before, after);
 }
 
 /* ================= VISTA PUBLICACIÓN ================= */
@@ -2188,7 +2239,8 @@ function renderPub(){
           <span>Objetivo: <b>${esc(pb.objective)||'—'}</b></span>
           ${pb.collab?'<span class="pchip">Colaboración</span>':''}
           ${pb.highlight?'<span class="pchip hi">★ Destacada</span>':''}
-          ${pb.externo?'<span class="pchip ext">◆ Cliente / GDC</span>':''}
+          ${pb.externo?'<span class="pchip ext">◆ Cliente · UGC</span>':''}
+          ${pb.gdc?'<span class="pchip gdc">◆ KrabStudio · GDC</span>':''}
           ${pb.schedule_time?`<span>Horario exacto: <b>${esc(pb.schedule_time)}</b></span>`:''}
           <span>Piezas: <b>${pb.pieces.filter(x=>x.preview_url||x.drive_link).length}/${pb.pieces.length||0} con preview</b></span>
         </div>
@@ -2255,6 +2307,7 @@ function renderPub(){
     </div><!-- /pub-layout -->
   </div>`;
   markRead(); fitTAs();
+  if(!T) clientBudgetAlert();
   if(pub() && !pub()._cmKey) loadComments();
   if(pub() && pub().type==='stories' && !pub()._stKey) loadStickers();
 }
@@ -2623,22 +2676,25 @@ function editPubMeta(){
       <div class="field" style="grid-column:span 2"><label>Título</label><input type="text" id="emTitle" value="${esc(pb.title)}"></div>
       <div class="field"><label>Objetivo</label><select id="emObj"><option value="">—</option>${OBJETIVOS.map(o=>`<option ${pb.objective===o?'selected':''}>${o}</option>`).join('')}</select></div>
       <div class="field"><label>Horario (solo si es hora exacta)</label><input type="text" id="emTime" value="${esc(pb.schedule_time)}" placeholder="Opcional"></div>
-      <div class="field" style="grid-column:span 2;margin-top:2px;display:flex;flex-direction:column;gap:10px">
-        <label class="pubchk"><input type="checkbox" id="emCollab" ${pb.collab?'checked':''}> Colaboración · no aparece en el <b>feed preview</b></label>
-        <label class="pubchk"><input type="checkbox" id="emHi" ${pb.highlight?'checked':''}> Historia para <b>Destacadas</b> · marcar para anclar a un destacado</label>
-        <label class="pubchk"><input type="checkbox" id="emExt" ${pb.externo?'checked':''}> Traído por <b>cliente / GDC</b> · suma al avance como ítem diferenciado</label>
+      <div class="pubchk-grp">
+        <div class="pubchk-h">Marcas del contenido</div>
+        ${pubChk('emCollab', pb.collab, 'Colaboración', 'No aparece en el feed preview.')}
+        ${pubChk('emHi', pb.highlight, 'Historia para Destacadas', 'Marcar para anclar a un destacado.')}
+        ${originChecks(pb,'em')}
       </div>
     </div>`,
     `<button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" onclick="saveMeta()">Guardar</button>`);
   openModal();
 }
 async function saveMeta(){
-  const collab=$('emCollab').checked, highlight=$('emHi').checked, externo=$('emExt').checked;
+  const collab=$('emCollab').checked, highlight=$('emHi').checked, externo=$('emExt').checked, gdc=$('emGdc').checked;
+  const before=budgetCounts(S.plan.publications, client());
   await rpc('api_update_publication',{p_token:S.token,p_pub_id:S.pubId,p:{
     date:$('emDate').value, type:$('emType').value, title:$('emTitle').value,
-    objective:$('emObj').value, schedule_time:$('emTime').value, collab, highlight, externo}});
-  const _pb=pub(); _pb.date=$('emDate').value; _pb.type=$('emType').value; _pb.title=$('emTitle').value; _pb.objective=$('emObj').value; _pb.schedule_time=$('emTime').value; _pb.collab=collab; _pb.highlight=highlight; _pb.externo=externo;
+    objective:$('emObj').value, schedule_time:$('emTime').value, collab, highlight, externo, gdc}});
+  const _pb=pub(); _pb.date=$('emDate').value; _pb.type=$('emType').value; _pb.title=$('emTitle').value; _pb.objective=$('emObj').value; _pb.schedule_time=$('emTime').value; _pb.collab=collab; _pb.highlight=highlight; _pb.externo=externo; _pb.gdc=gdc;
   closeModal(); renderPub(); toast('Guardado');
+  budgetNotify(before, budgetCounts(S.plan.publications, client()));
 }
 /* ===== Mover contenidos a otro mes ===== */
 function monthOptions(id, defY, defM){
@@ -2704,8 +2760,10 @@ async function addPiece(){
   const pb=pub(); const idx = pb.pieces.length? Math.max(...pb.pieces.map(p=>p.idx))+1 : 1;
   const lim = pb.type==='flyer' ? 1 : 6;
   if(idx>lim){ toast(lim===1?'El Posteo/Flyer lleva una sola pieza':'Máximo 6 piezas', true); return; }
+  const before=budgetCounts(S.plan.publications, client());
   const newId = await rpc('api_upsert_piece',{p_token:S.token,p_pub_id:S.pubId,p_idx:idx,p:{}});
   pb.pieces.push({id:newId,idx:idx,text:'',reference:'',preview_url:'',drive_link:'',is_video:false}); renderPub();
+  if(pb.type==='stories') budgetNotify(before, budgetCounts(S.plan.publications, client()));
 }
 let dragPieceIdx=null;
 function _applyPieceOrder(pb, ordered){
@@ -2933,6 +2991,77 @@ function renderFeed(){
 }
 
 /* ================= MODALES ================= */
+/* ===== Check tipo tarjeta + origen del contenido (cliente/UGC o GDC, excluyentes) ===== */
+function pubChk(id, checked, title, sub, cls, onch){
+  return `<label class="pubchk ${cls||''}"><input type="checkbox" id="${id}" ${checked?'checked':''} ${onch?`onchange="${onch}"`:''}><span><span class="pc-t">${title}</span><span class="pc-s">${sub}</span></span></label>`;
+}
+function originChecks(p, pre){ // pre = 'em' | 'np'
+  p=p||{};
+  const ex=`pubOriginX('${pre}Ext','${pre}Gdc',this)`, gx=`pubOriginX('${pre}Gdc','${pre}Ext',this)`;
+  return `<div class="pubchk-h">Origen del contenido</div>`
+    + pubChk(pre+'Ext', p.externo, 'Traído por el cliente · UGC', 'Lo aportó el cliente. Suma al avance como ítem diferenciado.', 'ext', ex)
+    + pubChk(pre+'Gdc', p.gdc, 'Traído por Generación de Contenido · KrabStudio', 'Lo produjo KrabStudio. Suma al avance como ítem diferenciado.', 'gdc', gx);
+}
+function pubOriginX(self, other, el){ if(el.checked){ const o=$(other); if(o) o.checked=false; } }
+
+/* ===== Presupuesto: conteo, aviso al superarlo y aviso al cliente ===== */
+const BUDGET_GAP = 4; // margen (gap) tolerado por tipo de contenido (feed / historias): el aviso aparece recién al pasar presupuesto + gap
+function budgetCounts(pubs, c){
+  pubs=(pubs||[]).filter(p=>p.status!=='descartado');
+  const feedTypes=['flyer','carrusel','reel'];
+  const isPost=p=>p.collab||feedTypes.includes(p.type), isStory=p=>p.type==='stories'&&!p.collab;
+  const sp=p=>Math.max(1,(p.pieces||[]).length);
+  const bud=v=>parseInt(String(v||'').replace(/\D/g,''))||0;
+  const mk=(lab,plan,budget,ext,gdc)=>({lab,plan,bud:budget,ext,gdc,over:budget>0&&plan>budget+BUDGET_GAP,gap:BUDGET_GAP});
+  return [
+    mk('Posteos de feed', pubs.filter(isPost).length, bud(c&&c.monthly_posts), pubs.filter(p=>isPost(p)&&p.externo).length, pubs.filter(p=>isPost(p)&&p.gdc).length),
+    mk('Historias', pubs.filter(isStory).reduce((a,p)=>a+sp(p),0), bud(c&&c.monthly_stories), pubs.filter(p=>isStory(p)&&p.externo).reduce((a,p)=>a+sp(p),0), pubs.filter(p=>isStory(p)&&p.gdc).reduce((a,p)=>a+sp(p),0))
+  ];
+}
+function budgetModal(opts){
+  const old=document.getElementById('budOv'); if(old) old.remove();
+  const d=document.createElement('div'); d.id='budOv'; d.className='bud-ov';
+  const close=()=>{ d.remove(); document.removeEventListener('keydown',esc_); };
+  const esc_=e=>{ if(e.key==='Escape') close(); };
+  d.onclick=e=>{ if(e.target===d) close(); };
+  d.innerHTML=`<div class="bud-box" role="alertdialog" aria-modal="true" aria-labelledby="budT">
+    <span class="bud-x" title="Cerrar" aria-label="Cerrar">✕</span>
+    <div class="bud-ic"><svg viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+    ${opts.eyebrow?`<div class="bud-eb">${opts.eyebrow}</div>`:''}
+    <div class="bud-t" id="budT">${opts.title}</div>
+    ${opts.textAfter?'':`<p class="bud-p">${opts.text}</p>`}
+    <div class="bud-rows">${opts.rows.map(r=>`<div class="bud-row"><span>${r.lab}${r.sub?`<small>${r.sub}</small>`:''}</span><b>${r.right||`${r.plan} / ${r.bud} (+${r.plan-r.bud})`}</b></div>`).join('')}</div>
+    ${opts.textAfter?`<p class="bud-p sm">${opts.text}</p>`:''}
+    <button type="button" class="btn bud-btn">${opts.btn||'Entendido, continuar'}</button>
+  </div>`;
+  d.querySelector('.bud-x').onclick=close; d.querySelector('.bud-btn').onclick=close;
+  document.addEventListener('keydown',esc_);
+  document.body.appendChild(d);
+  setTimeout(()=>{ const b=d.querySelector('.bud-btn'); if(b) b.focus(); },30);
+}
+function _budSub(r){ const p=[]; if(r.ext) p.push(r.ext+' del cliente'); if(r.gdc) p.push(r.gdc+' de KrabStudio'); return p.length?('Incluye '+p.join(' · ')):''; }
+// Equipo: avisa apenas se supera lo presupuestado al planificar (modal al cruzar el límite; toast si ya estaba pasado y se suma más)
+function budgetNotify(before, after){
+  const crossed=[], grew=[];
+  after.forEach((a,i)=>{ const b=before[i]; if(!a.over) return; if(!b.over) crossed.push(a); else if(a.plan>b.plan) grew.push(a); });
+  if(crossed.length){
+    budgetModal({title:'Superaste lo presupuestado', text:`Con este contenido, la planificación del mes supera el presupuesto más el margen de ${BUDGET_GAP} piezas.`, rows:crossed.map(r=>({...r,sub:_budSub(r)}))});
+  } else if(grew.length){
+    toast('Pasado de presupuesto: '+grew.map(r=>`${r.lab} ${r.plan}/${r.bud}`).join(' · '), true);
+  }
+}
+// Cliente: al revisar una publicación, avisa si el plan está pasado "por mucho" (más allá del gap)
+function clientBudgetAlert(){
+  if(isTeam() || S.single || !S.plan) return;
+  const key=S.plan.id; S._budSeen=S._budSeen||{}; if(S._budSeen[key]) return;
+  const rows=budgetCounts(S.plan.publications, client()).filter(r=>r.over);
+  if(!rows.length) return;
+  S._budSeen[key]=1;
+  budgetModal({eyebrow:'ATENCIÓN', title:'¡Ya estamos excedidos de piezas presupuestadas!', textAfter:true,
+    text:'No te preocupes, ya el equipo operativo y comercial está al tanto de esto. Cualquier duda consultános.',
+    rows:rows.map(r=>{ const x=r.plan-r.bud; return {lab:r.lab, sub:`${r.plan} planificados · ${r.bud} presupuestados`, right:`+${x} ${x===1?'excedida':'excedidas'}`}; }),
+    btn:'Entendido, continuar'});
+}
 function modalShell(id,title,body,footer){
   return `<div class="overlay open" id="${id}" onclick="if(event.target===this)closeModal()">
     <div class="modal"><div class="modal-h"><span class="modal-t">${title}</span><span class="modal-x" onclick="closeModal()">✕</span></div>
@@ -3209,7 +3338,7 @@ document.addEventListener('keydown',e=>{
 });
 try{ const _ao=new MutationObserver(()=>a11yUpgrade()); const _app=document.getElementById('app'); if(_app) _ao.observe(_app,{childList:true,subtree:true}); }catch(e){}
 
-try{ console.log('%cKrab-e · Planificaciones · build v82','color:#ff700a;font-weight:bold'); window.KE_BUILD='v82'; }catch(e){}
+try{ console.log('%cKrab-e · Planificaciones · build v83','color:#ff700a;font-weight:bold'); window.KE_BUILD='v83'; }catch(e){}
 init();
 </script>
 <script>
