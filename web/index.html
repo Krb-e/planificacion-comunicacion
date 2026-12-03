@@ -370,6 +370,14 @@ select option{background-color:#232323;color:#e6e6e6}
 .links-row .tlink{color:#ff9a4d}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ke-header);border:1px solid rgba(230,230,230,.15);color:var(--ke-text);padding:10px 20px;border-radius:10px;font-size:12px;z-index:300;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #toast.err{border-color:rgba(255,176,160,.4);color:var(--ke-bad)}
+#toast .tundo{margin-left:14px;background:var(--ke-orange);color:#fff;border:0;border-radius:6px;padding:5px 14px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+#toast .tundo:hover{filter:brightness(1.1)}
+.tr-list{display:flex;flex-direction:column;gap:10px}
+.tr-row{display:flex;align-items:center;gap:14px;background:var(--ke-card,rgba(255,255,255,.04));border:1px solid rgba(230,230,230,.1);border-radius:12px;padding:14px 16px}
+.tr-main{flex:1;min-width:0}
+.tr-t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-s{font-size:12px;color:var(--ke-muted);margin-top:3px}
+.tr-k{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffb37a;background:rgba(255,112,10,.1);border:1px solid rgba(255,112,10,.28);border-radius:20px;padding:3px 10px;white-space:nowrap}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--ke-border);border-top-color:var(--ke-orange);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
 .loading{padding:80px;text-align:center;color:var(--ke-muted)}
@@ -1198,6 +1206,32 @@ const myName = () => localStorage.getItem('ke_name') || '';
 
 function toast(msg, err){ const t=$('toast'); t.textContent=msg; t.className=err?'err':''; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 2600); }
 
+function goHash(h){ if(location.hash.replace(/^#\/?/,'')===h) route(); else nav(h); }
+function toastUndo(msg, batch, after){
+  const t=$('toast'); t.className=''; t.innerHTML=esc(msg)+' <button class="tundo" id="tundoBtn">Deshacer</button>';
+  t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 10000);
+  $('tundoBtn').onclick=async()=>{
+    t.style.display='none'; clearTimeout(t._h);
+    try{ await rpc('api_restore_trash',{p_token:S.token,p_batch:batch}); await reboot(); toast('Restaurado'); if(after) after(); }catch(e){}
+  };
+}
+const TRASH_KIND={cliente:'Cliente',plan:'Mes',publicacion:'Publicación',comentario:'Comentario'};
+async function renderTrash(){
+  $('app').innerHTML=`<div class="wrap"><div class="ke-pg-header"><div><div class="ke-eyebrow">Respaldo</div><div class="ke-pg-title">PAPELERA</div><div class="ke-pg-sub">Lo que se elimina queda guardado 30 días. Desde acá se puede restaurar.</div></div></div><div class="loading">Cargando…</div></div>`;
+  let items=[]; try{ items=(await rpc('api_list_trash',{p_token:S.token}))||[]; }catch(e){}
+  const rows=items.map(it=>{
+    const d=new Date(it.deleted_at), left=Math.max(0,30-Math.floor((Date.now()-d.getTime())/86400000));
+    const when=d.toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const inc=[it.publications?it.publications+' publicaciones':'', it.pieces?it.pieces+' piezas':'', it.comments?it.comments+' comentarios':''].filter(Boolean).join(' · ');
+    return `<div class="tr-row"><span class="tr-k">${TRASH_KIND[it.kind]||it.kind}</span><div class="tr-main"><div class="tr-t">${esc(it.label)}</div><div class="tr-s">Eliminado el ${when}${it.deleted_by?' por '+esc(it.deleted_by):''}${inc?' · '+inc:''} · quedan ${left} días</div></div><button class="btn" onclick="restoreTrash('${it.batch}')">Restaurar</button></div>`;
+  }).join('');
+  $('app').innerHTML=`<div class="wrap"><div class="ke-pg-header"><div><div class="ke-eyebrow">Respaldo</div><div class="ke-pg-title">PAPELERA</div><div class="ke-pg-sub">Lo que se elimina queda guardado 30 días. Desde acá se puede restaurar.</div></div></div>${rows?`<div class="tr-list">${rows}</div>`:`<div class="ke-note"><p>La papelera está vacía. Cuando alguien elimine un cliente, un mes, una publicación o un comentario, va a aparecer acá.</p></div>`}</div>`;
+}
+async function restoreTrash(batch){
+  if(!confirm('¿Restaurar este elemento con todo lo que tenía adentro?')) return;
+  try{ await rpc('api_restore_trash',{p_token:S.token,p_batch:batch}); await reboot(); toast('Restaurado'); renderNav('trash'); renderTrash(); }catch(e){}
+}
+
 document.addEventListener('input', e=>{
   const t=e.target;
   if(t && t.tagName==='TEXTAREA'){ t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; }
@@ -1408,7 +1442,7 @@ async function markAllPendRead(){
 async function reboot(){ S.boot = await rpc('api_bootstrap',{p_token:S.token}); S.planKey=null; }
 
 /* ===== Actualización en vivo (polling inteligente, sin pisar ediciones) ===== */
-function navKeyFromHash(){ const h=location.hash.replace(/^#\/?/,'').split('/'); if(h[0]==='pend') return 'pend'; if(h[0]==='c'&&h[1]){ if(h[4]==='pub') return 'pub'; if(h[4]==='feed') return 'feed'; return 'plan'; } return 'dash'; }
+function navKeyFromHash(){ const h=location.hash.replace(/^#\/?/,'').split('/'); if(h[0]==='pend') return 'pend'; if(h[0]==='trash') return 'trash'; if(h[0]==='c'&&h[1]){ if(h[4]==='pub') return 'pub'; if(h[4]==='feed') return 'feed'; return 'plan'; } return 'dash'; }
 function liveSafe(){
   if($('modals') && $('modals').children.length>0) return false;               // modal abierto
   if(document.querySelector('.lightbox, .vlightbox, .mention-box, .cal-item.dragging')) return false; // preview / video / mención / arrastrando
@@ -1534,6 +1568,7 @@ async function route(){
     if(h[0]!=='c' && h[0]!=='pend'){ const m = latestMonth(c); nav(`c/${c.id}/${m.year}/${m.month}`); return; }
   }
   if(h[0]==='pend'){ ensureRealtime(null); await loadPendings(); renderNav('pend'); renderPend(); window.scrollTo(0,0); return; }
+  if(h[0]==='trash'){ if(isTeam()){ ensureRealtime(null); renderNav('trash'); await renderTrash(); window.scrollTo(0,0); } else { nav(''); } return; }
   if(h[0]==='finde'){ if(isTeam()){ ensureRealtime(null); renderNav('finde'); renderFinde(); window.scrollTo(0,0); } else { nav(''); } return; }
   if(h[0]==='c' && h[1]){
     S.clientId=h[1]; S.year=+h[2]; S.month=+h[3];
@@ -1637,6 +1672,7 @@ function renderNav(active){
       ${isTeam() ? `<div class="rail-item ${active==='dash'?'active':''}" onclick="nav('')"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="rl-tx">Clientes</span></div>` : ''}
       <div class="rail-item ${active==='pend'?'active':''}" onclick="nav('pend')"><svg viewBox="0 0 24 24" class="ri"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="rl-tx">Pendientes</span>${nPend?`<span class="rail-count">${nPend>9?'9+':nPend}</span>`:''}</div>
       ${isTeam() && weekendItems().length ? `<div class="rail-item ${active==='finde'?'active':''}" onclick="nav('finde')" title="Contenidos que salen este fin de semana"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span class="rl-tx">Salen el finde</span><span class="rail-count finde">${weekendItems().length>9?'9+':weekendItems().length}</span></div>`:''}
+      ${isTeam() ? `<div class="rail-item ${active==='trash'?'active':''}" onclick="nav('trash')" title="Elementos eliminados: se pueden restaurar por 30 días"><svg viewBox="0 0 24 24" class="ri"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span class="rl-tx">Papelera</span></div>`:''}
       ${showClientTabs && c ? `<div class="rail-sep"></div>
         <div class="rail-eb">Cuenta activa</div>
         <div class="rail-client"><span class="dot"></span><span class="rl-tx">${esc(c.name)}</span></div>
@@ -2104,9 +2140,12 @@ function teamActions(pb){
 }
 async function savePlan(el, planId){ const pid=planId||(S.plan&&S.plan.id); await rpc('api_update_plan',{p_token:S.token,p_plan_id:pid,p:{[el.dataset.pf]:el.value}}); if(S.plan&&S.plan.id===pid) S.plan[el.dataset.pf]=el.value; refreshLinksRow(el, el.value); toast('Guardado'); }
 async function deletePlan(){
-  if(!confirm('¿Eliminar la planificación de '+MESES_L[S.month-1]+' '+S.year+' con todas sus publicaciones? No se puede deshacer.')) return;
-  await rpc('api_delete_plan',{p_token:S.token,p_plan_id:S.plan.id});
-  await reboot(); nav(''); toast('Mes eliminado');
+  if(!confirm('¿Eliminar la planificación de '+MESES_L[S.month-1]+' '+S.year+' con todas sus publicaciones?\nQueda 30 días en la Papelera y se puede deshacer.')) return;
+  const n=(S.plan.publications||[]).length;
+  if(n>=5 && (prompt('Este mes tiene '+n+' publicaciones. Para confirmar escribí ELIMINAR:')||'').trim().toUpperCase()!=='ELIMINAR'){ toast('Cancelado, no se eliminó nada'); return; }
+  const cid=S.clientId, y=S.year, m=S.month;
+  const b=await rpc('api_delete_plan',{p_token:S.token,p_plan_id:S.plan.id});
+  await reboot(); nav(''); toastUndo('Mes eliminado', b, ()=>goHash(`c/${cid}/${y}/${m}`));
 }
 async function editPlanDrive(){ const v=prompt('Link de la carpeta de Drive del mes:', S.plan.drive_url||''); if(v===null)return; await rpc('api_update_plan',{p_token:S.token,p_plan_id:S.plan.id,p:{drive_url:v.trim()}}); S.plan.drive_url=v.trim(); renderPlan(); }
 
@@ -2666,7 +2705,7 @@ async function setStatus(st){
   const _pb=pub(); const _old=_pb.status; _pb.status=st; (_pb.history=_pb.history||[]).push({at:new Date().toISOString(),author:myName(),from:_old,to:st});
   renderPub(); loadPendings().catch(()=>{}); toast('Estado: '+SMAP[st][1]);
 }
-async function delPub(){ if(!confirm('¿Eliminar esta publicación completa? No se puede deshacer.'))return; await rpc('api_delete_publication',{p_token:S.token,p_pub_id:S.pubId}); await reboot(); nav(`c/${S.clientId}/${S.year}/${S.month}`); toast('Eliminada'); }
+async function delPub(){ if(!confirm('¿Eliminar esta publicación completa?\nQueda 30 días en la Papelera y se puede deshacer.'))return; const cid=S.clientId,y=S.year,m=S.month,pid=S.pubId; const b=await rpc('api_delete_publication',{p_token:S.token,p_pub_id:pid}); await reboot(); nav(`c/${cid}/${y}/${m}`); toastUndo('Publicación eliminada', b, ()=>goHash(`c/${cid}/${y}/${m}/pub/${pid}`)); }
 function editPubMeta(){
   const pb=pub();
   $('modals').innerHTML = modalShell('mMeta','Editar publicación',`
@@ -2936,7 +2975,7 @@ async function sendComment(){
   const _pb=pub(); (_pb.comments=_pb.comments||[]).push({id:(r&&r.id)||('tmp'+Date.now()),author_name:myName(),author_role:isTeam()?'equipo':'cliente',created_at:(r&&r.created_at)||new Date().toISOString(),piece_idx:pin,text:txt,parent_id:null,reactions:[],client_visible:cliVis});
   renderPub(); loadPendings().catch(()=>{}); toast(cliVis?'Comentario enviado (visible para el cliente)':'Comentario enviado');
 }
-async function delComment(id){ if(!confirm('¿Borrar comentario?'))return; await rpc('api_delete_comment',{p_token:S.token,p_comment_id:id}); const _pb=pub(); _pb.comments=(_pb.comments||[]).filter(c=>String(c.id)!==String(id)); renderPub(); }
+async function delComment(id){ if(!confirm('¿Borrar comentario?'))return; const b=await rpc('api_delete_comment',{p_token:S.token,p_comment_id:id}); const _pb=pub(); _pb.comments=(_pb.comments||[]).filter(c=>String(c.id)!==String(id)); renderPub(); toastUndo('Comentario eliminado', b, ()=>route()); }
 
 /* ================= PENDIENTES ================= */
 function renderPend(){
@@ -3194,10 +3233,10 @@ async function openEditClient(cid){
   rpc('api_client_slack',{p_token:S.token,p_client_id:cid}).then(v=>{ const el=$('ecSlack'); if(el) el.value=v||''; }).catch(()=>{});
 }
 async function deleteClient(cid, name){
-  if(!confirm('¿Eliminar el cliente "'+name+'" con TODAS sus planificaciones, publicaciones y comentarios? No se puede deshacer.')) return;
+  if(!confirm('¿Eliminar el cliente "'+name+'" con TODAS sus planificaciones, publicaciones y comentarios?\nQueda 30 días en la Papelera y se puede restaurar.')) return;
   if(prompt('Para confirmar, escribí el nombre del cliente:')!==name){ toast('Nombre no coincide, cancelado', true); return; }
-  await rpc('api_delete_client',{p_token:S.token,p_client_id:cid});
-  closeModal(); await reboot(); nav(''); toast('Cliente eliminado');
+  const b=await rpc('api_delete_client',{p_token:S.token,p_client_id:cid});
+  closeModal(); await reboot(); nav(''); toastUndo('Cliente eliminado', b, ()=>goHash(''));
 }
 async function saveClient(cid){
   await rpc('api_update_client',{p_token:S.token,p_client_id:cid,p:{
@@ -3223,8 +3262,8 @@ async function sendPlanComment(){
 }
 async function delPlanComment(id){
   if(!confirm('¿Borrar comentario?')) return;
-  await rpc('api_delete_plan_comment',{p_token:S.token,p_comment_id:id});
-  S.plan.team_comments=(S.plan.team_comments||[]).filter(c=>String(c.id)!==String(id)); renderPlan();
+  const b=await rpc('api_delete_plan_comment',{p_token:S.token,p_comment_id:id});
+  S.plan.team_comments=(S.plan.team_comments||[]).filter(c=>String(c.id)!==String(id)); renderPlan(); toastUndo('Comentario eliminado', b, ()=>route());
 }
 function openSlack(){
   $('modals').innerHTML = modalShell('mSlack','Notificaciones por Slack',`
@@ -3338,7 +3377,7 @@ document.addEventListener('keydown',e=>{
 });
 try{ const _ao=new MutationObserver(()=>a11yUpgrade()); const _app=document.getElementById('app'); if(_app) _ao.observe(_app,{childList:true,subtree:true}); }catch(e){}
 
-try{ console.log('%cKrab-e · Planificaciones · build v83','color:#ff700a;font-weight:bold'); window.KE_BUILD='v83'; }catch(e){}
+try{ console.log('%cKrab-e · Planificaciones · build v84','color:#ff700a;font-weight:bold'); window.KE_BUILD='v84'; }catch(e){}
 init();
 </script>
 <script>
