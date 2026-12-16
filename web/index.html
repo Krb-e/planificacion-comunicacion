@@ -1807,7 +1807,9 @@ function renderDash(){
 
 /* ================= PLAN MENSUAL ================= */
 function periodHtml(c){
-  const years = [...new Set([...(c.months||[]).map(m=>m.year), S.year])].sort();
+  const cy = new Date().getFullYear();
+  // El equipo siempre ve el año en curso y el próximo (para armar enero con anticipación); el cliente solo los años con plan.
+  const years = [...new Set([...(c.months||[]).map(m=>m.year), S.year, ...(isTeam()?[cy, cy+1]:[])])].sort();
   const has = (y,m)=> (c.months||[]).some(x=>x.year===y&&x.month===m);
   return `<div class="period">
     <select onchange="nav('c/${c.id}/'+this.value+'/${S.month}')">${years.map(y=>`<option ${y===S.year?'selected':''}>${y}</option>`).join('')}</select>
@@ -3166,7 +3168,7 @@ async function openNewClient(){
       <div class="field"><label>Historias por mes</label><input type="text" id="ncStories" placeholder="Ej: 20"></div>
       <div class="field"><label>Canales</label><input type="text" id="ncCh" placeholder="IG, LinkedIn, Email…"></div>
       <div class="field"><label>Usuario de Instagram (para previews)</label><input type="text" id="ncIg" placeholder="@cliente"></div>
-      <div class="field"><label>Primer mes</label><select id="ncMonth">${MESES_L.map((m,i)=>`<option value="${i+1}" ${i===now.getMonth()?'selected':''}>${m} ${now.getFullYear()}</option>`).join('')}</select></div>
+      <div class="field"><label>Primer mes</label><select id="ncMonth">${[now.getFullYear(),now.getFullYear()+1].map(y=>MESES_L.map((m,i)=>`<option value="${y}-${i+1}" ${(y===now.getFullYear()&&i===now.getMonth())?'selected':''}>${m} ${y}</option>`).join('')).join('')}</select></div>
       ${avatarField('ncAvatar', '')}
       <div class="field" style="grid-column:span 2"><label>Carpeta de Drive</label><input type="text" id="ncDrive" placeholder="https://drive.google.com/…"></div>
       <div class="field" style="grid-column:span 2"><label>Canal de Slack · webhook de la cuenta (opcional)</label><input type="text" id="ncSlack" placeholder="https://hooks.slack.com/services/…"></div>
@@ -3181,7 +3183,7 @@ async function createClient(){
     dg:$('ncDg').value, channels:$('ncCh').value, drive_url:$('ncDrive').value,
     pm:$('ncPm').value, monthly_posts:$('ncPosts').value, monthly_stories:$('ncStories').value,
     ig_handle:$('ncIg').value, ig_avatar:$('ncAvatar').value, slack_webhook:($('ncSlack')?$('ncSlack').value.trim():''),
-    year:now.getFullYear(), month:+$('ncMonth').value}});
+    year:+$('ncMonth').value.split('-')[0], month:+$('ncMonth').value.split('-')[1]}});
   closeModal(); await reboot(); renderDash(); toast('Cliente creado');
 }
 
