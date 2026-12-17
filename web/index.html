@@ -370,6 +370,14 @@ select option{background-color:#232323;color:#e6e6e6}
 .links-row .tlink{color:#ff9a4d}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ke-header);border:1px solid rgba(230,230,230,.15);color:var(--ke-text);padding:10px 20px;border-radius:10px;font-size:12px;z-index:300;display:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #toast.err{border-color:rgba(255,176,160,.4);color:var(--ke-bad)}
+#toast .tundo{margin-left:14px;background:var(--ke-orange);color:#fff;border:0;border-radius:6px;padding:5px 14px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+#toast .tundo:hover{filter:brightness(1.1)}
+.tr-list{display:flex;flex-direction:column;gap:10px}
+.tr-row{display:flex;align-items:center;gap:14px;background:var(--ke-card,rgba(255,255,255,.04));border:1px solid rgba(230,230,230,.1);border-radius:12px;padding:14px 16px}
+.tr-main{flex:1;min-width:0}
+.tr-t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-s{font-size:12px;color:var(--ke-muted);margin-top:3px}
+.tr-k{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffb37a;background:rgba(255,112,10,.1);border:1px solid rgba(255,112,10,.28);border-radius:20px;padding:3px 10px;white-space:nowrap}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--ke-border);border-top-color:var(--ke-orange);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
 .loading{padding:80px;text-align:center;color:var(--ke-muted)}
@@ -648,6 +656,10 @@ input:focus-visible,textarea:focus-visible{ outline:2px solid var(--ke-focus); o
 .pubchk.ext:has(input:checked){border-color:rgba(138,180,255,.55);background:rgba(138,180,255,.08)}
 .pubchk.gdc input:checked{background:var(--ke-purple);border-color:var(--ke-purple)}
 .pubchk.gdc:has(input:checked){border-color:rgba(192,132,252,.55);background:rgba(192,132,252,.08)}
+.pubchk.brief input:checked{background:var(--ke-warn);border-color:var(--ke-warn)}
+.pubchk.brief:has(input:checked){border-color:rgba(255,216,138,.55);background:rgba(255,216,138,.08)}
+.pubchk.rep input:checked{background:#5ad1b9;border-color:#5ad1b9}
+.pubchk.rep:has(input:checked){border-color:rgba(90,209,185,.55);background:rgba(90,209,185,.08)}
 .pubchk-grp{display:flex;flex-direction:column;gap:8px;grid-column:span 2;margin-top:2px}
 .pubchk-h{font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ke-soft);margin:6px 0 -2px}
 /* selects y fecha del modal en estilo brand */
@@ -661,6 +673,10 @@ input:focus-visible,textarea:focus-visible{ outline:2px solid var(--ke-focus); o
 .cal-tag{margin-left:auto;flex:0 0 auto;font-size:7.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:0 4px;line-height:1.5;border:1px solid transparent}
 .cal-tag.ext{color:#a9c6ff;background:rgba(138,180,255,.16);border-color:rgba(138,180,255,.35)}
 .cal-tag.gdc{color:#d8b4fe;background:rgba(192,132,252,.16);border-color:rgba(192,132,252,.38)}
+.cal-tag.brief{color:#ffd88a;background:rgba(255,216,138,.14);border-color:rgba(255,216,138,.38)}
+.cal-tag.rep{color:#7fe0cc;background:rgba(90,209,185,.14);border-color:rgba(90,209,185,.38)}
+.pchip.brief{color:#ffd88a;border-color:rgba(255,216,138,.4);background:rgba(255,216,138,.08)}
+.pchip.rep{color:#7fe0cc;border-color:rgba(90,209,185,.4);background:rgba(90,209,185,.08)}
 .pp-fill.gdc{background:var(--ke-purple)}
 .pchip.gdc{color:#d8b4fe;border-color:rgba(192,132,252,.4);background:rgba(192,132,252,.08)}
 .pp-gdclbl{color:#d8b4fe;font-weight:700;font-size:10px}
@@ -1198,6 +1214,32 @@ const myName = () => localStorage.getItem('ke_name') || '';
 
 function toast(msg, err){ const t=$('toast'); t.textContent=msg; t.className=err?'err':''; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 2600); }
 
+function goHash(h){ if(location.hash.replace(/^#\/?/,'')===h) route(); else nav(h); }
+function toastUndo(msg, batch, after){
+  const t=$('toast'); t.className=''; t.innerHTML=esc(msg)+' <button class="tundo" id="tundoBtn">Deshacer</button>';
+  t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 10000);
+  $('tundoBtn').onclick=async()=>{
+    t.style.display='none'; clearTimeout(t._h);
+    try{ await rpc('api_restore_trash',{p_token:S.token,p_batch:batch}); await reboot(); toast('Restaurado'); if(after) after(); }catch(e){}
+  };
+}
+const TRASH_KIND={cliente:'Cliente',plan:'Mes',publicacion:'Publicación',comentario:'Comentario'};
+async function renderTrash(){
+  $('app').innerHTML=`<div class="wrap"><div class="ke-pg-header"><div><div class="ke-eyebrow">Respaldo</div><div class="ke-pg-title">PAPELERA</div><div class="ke-pg-sub">Lo que se elimina queda guardado 30 días. Desde acá se puede restaurar.</div></div></div><div class="loading">Cargando…</div></div>`;
+  let items=[]; try{ items=(await rpc('api_list_trash',{p_token:S.token}))||[]; }catch(e){}
+  const rows=items.map(it=>{
+    const d=new Date(it.deleted_at), left=Math.max(0,30-Math.floor((Date.now()-d.getTime())/86400000));
+    const when=d.toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const inc=[it.publications?it.publications+' publicaciones':'', it.pieces?it.pieces+' piezas':'', it.comments?it.comments+' comentarios':''].filter(Boolean).join(' · ');
+    return `<div class="tr-row"><span class="tr-k">${TRASH_KIND[it.kind]||it.kind}</span><div class="tr-main"><div class="tr-t">${esc(it.label)}</div><div class="tr-s">Eliminado el ${when}${it.deleted_by?' por '+esc(it.deleted_by):''}${inc?' · '+inc:''} · quedan ${left} días</div></div><button class="btn" onclick="restoreTrash('${it.batch}')">Restaurar</button></div>`;
+  }).join('');
+  $('app').innerHTML=`<div class="wrap"><div class="ke-pg-header"><div><div class="ke-eyebrow">Respaldo</div><div class="ke-pg-title">PAPELERA</div><div class="ke-pg-sub">Lo que se elimina queda guardado 30 días. Desde acá se puede restaurar.</div></div></div>${rows?`<div class="tr-list">${rows}</div>`:`<div class="ke-note"><p>La papelera está vacía. Cuando alguien elimine un cliente, un mes, una publicación o un comentario, va a aparecer acá.</p></div>`}</div>`;
+}
+async function restoreTrash(batch){
+  if(!confirm('¿Restaurar este elemento con todo lo que tenía adentro?')) return;
+  try{ await rpc('api_restore_trash',{p_token:S.token,p_batch:batch}); await reboot(); toast('Restaurado'); renderNav('trash'); renderTrash(); }catch(e){}
+}
+
 document.addEventListener('input', e=>{
   const t=e.target;
   if(t && t.tagName==='TEXTAREA'){ t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; }
@@ -1408,7 +1450,7 @@ async function markAllPendRead(){
 async function reboot(){ S.boot = await rpc('api_bootstrap',{p_token:S.token}); S.planKey=null; }
 
 /* ===== Actualización en vivo (polling inteligente, sin pisar ediciones) ===== */
-function navKeyFromHash(){ const h=location.hash.replace(/^#\/?/,'').split('/'); if(h[0]==='pend') return 'pend'; if(h[0]==='c'&&h[1]){ if(h[4]==='pub') return 'pub'; if(h[4]==='feed') return 'feed'; return 'plan'; } return 'dash'; }
+function navKeyFromHash(){ const h=location.hash.replace(/^#\/?/,'').split('/'); if(h[0]==='pend') return 'pend'; if(h[0]==='trash') return 'trash'; if(h[0]==='c'&&h[1]){ if(h[4]==='pub') return 'pub'; if(h[4]==='feed') return 'feed'; return 'plan'; } return 'dash'; }
 function liveSafe(){
   if($('modals') && $('modals').children.length>0) return false;               // modal abierto
   if(document.querySelector('.lightbox, .vlightbox, .mention-box, .cal-item.dragging')) return false; // preview / video / mención / arrastrando
@@ -1534,6 +1576,7 @@ async function route(){
     if(h[0]!=='c' && h[0]!=='pend'){ const m = latestMonth(c); nav(`c/${c.id}/${m.year}/${m.month}`); return; }
   }
   if(h[0]==='pend'){ ensureRealtime(null); await loadPendings(); renderNav('pend'); renderPend(); window.scrollTo(0,0); return; }
+  if(h[0]==='trash'){ if(isTeam()){ ensureRealtime(null); renderNav('trash'); await renderTrash(); window.scrollTo(0,0); } else { nav(''); } return; }
   if(h[0]==='finde'){ if(isTeam()){ ensureRealtime(null); renderNav('finde'); renderFinde(); window.scrollTo(0,0); } else { nav(''); } return; }
   if(h[0]==='c' && h[1]){
     S.clientId=h[1]; S.year=+h[2]; S.month=+h[3];
@@ -1637,6 +1680,7 @@ function renderNav(active){
       ${isTeam() ? `<div class="rail-item ${active==='dash'?'active':''}" onclick="nav('')"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="rl-tx">Clientes</span></div>` : ''}
       <div class="rail-item ${active==='pend'?'active':''}" onclick="nav('pend')"><svg viewBox="0 0 24 24" class="ri"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="rl-tx">Pendientes</span>${nPend?`<span class="rail-count">${nPend>9?'9+':nPend}</span>`:''}</div>
       ${isTeam() && weekendItems().length ? `<div class="rail-item ${active==='finde'?'active':''}" onclick="nav('finde')" title="Contenidos que salen este fin de semana"><svg viewBox="0 0 24 24" class="ri"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span class="rl-tx">Salen el finde</span><span class="rail-count finde">${weekendItems().length>9?'9+':weekendItems().length}</span></div>`:''}
+      ${isTeam() ? `<div class="rail-item ${active==='trash'?'active':''}" onclick="nav('trash')" title="Elementos eliminados: se pueden restaurar por 30 días"><svg viewBox="0 0 24 24" class="ri"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span class="rl-tx">Papelera</span></div>`:''}
       ${showClientTabs && c ? `<div class="rail-sep"></div>
         <div class="rail-eb">Cuenta activa</div>
         <div class="rail-client"><span class="dot"></span><span class="rl-tx">${esc(c.name)}</span></div>
@@ -1763,7 +1807,9 @@ function renderDash(){
 
 /* ================= PLAN MENSUAL ================= */
 function periodHtml(c){
-  const years = [...new Set([...(c.months||[]).map(m=>m.year), S.year])].sort();
+  const cy = new Date().getFullYear();
+  // El equipo siempre ve el año en curso y el próximo (para armar enero con anticipación); el cliente solo los años con plan.
+  const years = [...new Set([...(c.months||[]).map(m=>m.year), S.year, ...(isTeam()?[cy, cy+1]:[])])].sort();
   const has = (y,m)=> (c.months||[]).some(x=>x.year===y&&x.month===m);
   return `<div class="period">
     <select onchange="nav('c/${c.id}/'+this.value+'/${S.month}')">${years.map(y=>`<option ${y===S.year?'selected':''}>${y}</option>`).join('')}</select>
@@ -1798,9 +1844,9 @@ function progressPanel(pubs, c){
   pubs=(pubs||[]).filter(p=>p.status!=='descartado');
   const feedTypes=['flyer','carrusel','reel'];
   // Posteo = reels, carruseles, feeds (cada uno 1, sin importar cuántos slides) + TODAS las collabs (aunque no salgan en el feed)
-  const isPost = p => p.collab || feedTypes.includes(p.type);
+  const isPost = p => !p.reposteo && (p.brief || p.collab || feedTypes.includes(p.type)); // Brief cuenta como un posteo; Reposteo no cuenta
   // Story = cada historia planificada cuenta 1 (aunque no tenga pieza), salvo que esté marcada como collab (esa va como posteo)
-  const isStory = p => p.type==='stories' && !p.collab;
+  const isStory = p => !p.reposteo && !p.brief && p.type==='stories' && !p.collab;
   const feedPlanned=pubs.filter(isPost).length;
   // Cada historia individual cuenta: una "Stories ×N" son N historias (N = frames/piezas). Si no tiene piezas cargadas, cuenta como 1.
   const stPlanned=pubs.filter(isStory).reduce((a,p)=>a+Math.max(1,(p.pieces||[]).length),0);
@@ -1827,10 +1873,12 @@ function progressPanel(pubs, c){
   const feedGdc=pubs.filter(p=>isPost(p)&&p.gdc).length;
   const stGdc=pubs.filter(p=>isStory(p)&&p.gdc).reduce((a,p)=>a+Math.max(1,(p.pieces||[]).length),0);
   const extTotal = feedExt+stExt, gdcTotal = feedGdc+stGdc;
+  const repTotal = pubs.filter(p=>p.reposteo).length;
   const bars = `
     ${bar('Posteos de feed', feedPlanned, feedBudget, feedExt, feedGdc)}
     ${bar('Historias', stPlanned, stBudget, stExt, stGdc)}
     ${(extTotal||gdcTotal)?`<div class="pp-extleg" style="gap:14px;flex-wrap:wrap">${extTotal?`<span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:#8ab4ff"></span><b>${extTotal}</b> traído(s) por el cliente · UGC</span>`:''}${gdcTotal?`<span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:var(--ke-purple)"></span><b>${gdcTotal}</b> de KrabStudio · GDC</span>`:''}</div>`:''}
+    ${repTotal?`<div class="pp-extleg"><span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:#5ad1b9"></span><b>${repTotal}</b> reposteo(s) · no cuentan en el presupuesto</span></div>`:''}
     <div class="pp-h" style="margin-top:14px">Foco de comunicación${total?'':' — sin publicaciones aún'}</div>
     ${total?`<div class="pp-track pp-multi">${seg}</div><div class="pp-legend">${legend}</div>`:''}`;
   const summary = `Posteos ${feedPlanned}${feedBudget?'/'+feedBudget:''} · Historias ${stPlanned}${stBudget?'/'+stBudget:''}`;
@@ -2104,9 +2152,12 @@ function teamActions(pb){
 }
 async function savePlan(el, planId){ const pid=planId||(S.plan&&S.plan.id); await rpc('api_update_plan',{p_token:S.token,p_plan_id:pid,p:{[el.dataset.pf]:el.value}}); if(S.plan&&S.plan.id===pid) S.plan[el.dataset.pf]=el.value; refreshLinksRow(el, el.value); toast('Guardado'); }
 async function deletePlan(){
-  if(!confirm('¿Eliminar la planificación de '+MESES_L[S.month-1]+' '+S.year+' con todas sus publicaciones? No se puede deshacer.')) return;
-  await rpc('api_delete_plan',{p_token:S.token,p_plan_id:S.plan.id});
-  await reboot(); nav(''); toast('Mes eliminado');
+  if(!confirm('¿Eliminar la planificación de '+MESES_L[S.month-1]+' '+S.year+' con todas sus publicaciones?\nQueda 30 días en la Papelera y se puede deshacer.')) return;
+  const n=(S.plan.publications||[]).length;
+  if(n>=5 && (prompt('Este mes tiene '+n+' publicaciones. Para confirmar escribí ELIMINAR:')||'').trim().toUpperCase()!=='ELIMINAR'){ toast('Cancelado, no se eliminó nada'); return; }
+  const cid=S.clientId, y=S.year, m=S.month;
+  const b=await rpc('api_delete_plan',{p_token:S.token,p_plan_id:S.plan.id});
+  await reboot(); nav(''); toastUndo('Mes eliminado', b, ()=>goHash(`c/${cid}/${y}/${m}`));
 }
 async function editPlanDrive(){ const v=prompt('Link de la carpeta de Drive del mes:', S.plan.drive_url||''); if(v===null)return; await rpc('api_update_plan',{p_token:S.token,p_plan_id:S.plan.id,p:{drive_url:v.trim()}}); S.plan.drive_url=v.trim(); renderPlan(); }
 
@@ -2125,7 +2176,7 @@ function calHtml(pubs){
     cells += `<div class="cal-day ${isToday(d)?'today':''}${we?' we':''}${fer?' feriado':''}" ${T?`ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropPub(event,${d})"`:''}><div class="cal-num">${d}${isToday(d)?'<span class="hoy-tag">HOY</span>':''}${fer?`<span class="fer-tag ${fer[1]==='nl'?'nl':''}" title="${esc(fer[0])}">${fer[1]==='nl'?'No lab.':'Feriado'}</span>`:''}</div>
       ${T?`<span class="cal-add" onclick="openNewPub(${d})">+</span>`:''}
       ${(byDay[d]||[]).map(p=>{ const st=stForViewer(p);
-        return `<div class="cal-item" ${T?`draggable="true" ondragstart="dragPub(event,'${p.id}')" ondragend="this.classList.remove('dragging')" title="Arrastrá para mover de día"`:''} onclick="nav('c/${S.clientId}/${S.year}/${S.month}/pub/${p.id}')"><span class="dot ${st[2]}"></span>${TYPES[p.type]}${p.type==='stories'&&p.pieces.length?' ×'+p.pieces.length:''}${p.externo?'<span class="cal-tag ext" title="Traído por el cliente · UGC">UGC</span>':''}${p.gdc?'<span class="cal-tag gdc" title="Traído por Generación de Contenido · KrabStudio">GDC</span>':''}</div>`; }).join('')}
+        return `<div class="cal-item" ${T?`draggable="true" ondragstart="dragPub(event,'${p.id}')" ondragend="this.classList.remove('dragging')" title="Arrastrá para mover de día"`:''} onclick="nav('c/${S.clientId}/${S.year}/${S.month}/pub/${p.id}')"><span class="dot ${st[2]}"></span>${TYPES[p.type]}${p.type==='stories'&&p.pieces.length?' ×'+p.pieces.length:''}${p.externo?'<span class="cal-tag ext" title="Traído por el cliente · UGC">UGC</span>':''}${p.gdc?'<span class="cal-tag gdc" title="Traído por Generación de Contenido · KrabStudio">GDC</span>':''}${p.brief?'<span class="cal-tag brief" title="Brief · cuenta como un posteo en el presupuesto">BRIEF</span>':''}${p.reposteo?'<span class="cal-tag rep" title="Reposteo · pieza ya diseñada, no cuenta en el presupuesto">REPOST</span>':''}</div>`; }).join('')}
     </div>`;
   }
   const rem = (first.getDay()+dim)%7; if(rem) for(let i=rem;i<7;i++) cells+='<div class="cal-day empty"></div>';
@@ -2195,12 +2246,12 @@ function openNewPub(day){
   openModal();
 }
 async function createPub(){
-  const externo=$('npExt').checked, gdc=$('npGdc').checked, type=$('npType').value;
+  const externo=$('npExt').checked, gdc=$('npGdc').checked, brief=$('npBrief').checked, reposteo=$('npRep').checked, type=$('npType').value;
   const before=budgetCounts(S.plan.publications, client());
-  const after=budgetCounts((S.plan.publications||[]).concat([{type,status:'en_diseno',collab:false,externo,gdc,pieces:[]}]), client());
+  const after=budgetCounts((S.plan.publications||[]).concat([{type,status:'en_diseno',collab:false,externo,gdc,brief,reposteo,pieces:[]}]), client());
   const id = await rpc('api_create_publication',{p_token:S.token,p_plan_id:S.plan.id,p:{
     date:$('npDate').value, type, title:$('npTitle').value,
-    objective:$('npObj').value, externo, gdc, author:myName()
+    objective:$('npObj').value, externo, gdc, brief, reposteo, author:myName()
   }});
   closeModal(); await reboot(); nav(`c/${S.clientId}/${S.year}/${S.month}/pub/${id}`); toast('Publicación creada');
   budgetNotify(before, after);
@@ -2241,6 +2292,8 @@ function renderPub(){
           ${pb.highlight?'<span class="pchip hi">★ Destacada</span>':''}
           ${pb.externo?'<span class="pchip ext">◆ Cliente · UGC</span>':''}
           ${pb.gdc?'<span class="pchip gdc">◆ KrabStudio · GDC</span>':''}
+          ${pb.brief?'<span class="pchip brief">◆ Brief</span>':''}
+          ${pb.reposteo?'<span class="pchip rep">↻ Reposteo</span>':''}
           ${pb.schedule_time?`<span>Horario exacto: <b>${esc(pb.schedule_time)}</b></span>`:''}
           <span>Piezas: <b>${pb.pieces.filter(x=>x.preview_url||x.drive_link).length}/${pb.pieces.length||0} con preview</b></span>
         </div>
@@ -2666,7 +2719,7 @@ async function setStatus(st){
   const _pb=pub(); const _old=_pb.status; _pb.status=st; (_pb.history=_pb.history||[]).push({at:new Date().toISOString(),author:myName(),from:_old,to:st});
   renderPub(); loadPendings().catch(()=>{}); toast('Estado: '+SMAP[st][1]);
 }
-async function delPub(){ if(!confirm('¿Eliminar esta publicación completa? No se puede deshacer.'))return; await rpc('api_delete_publication',{p_token:S.token,p_pub_id:S.pubId}); await reboot(); nav(`c/${S.clientId}/${S.year}/${S.month}`); toast('Eliminada'); }
+async function delPub(){ if(!confirm('¿Eliminar esta publicación completa?\nQueda 30 días en la Papelera y se puede deshacer.'))return; const cid=S.clientId,y=S.year,m=S.month,pid=S.pubId; const b=await rpc('api_delete_publication',{p_token:S.token,p_pub_id:pid}); await reboot(); nav(`c/${cid}/${y}/${m}`); toastUndo('Publicación eliminada', b, ()=>goHash(`c/${cid}/${y}/${m}/pub/${pid}`)); }
 function editPubMeta(){
   const pb=pub();
   $('modals').innerHTML = modalShell('mMeta','Editar publicación',`
@@ -2687,12 +2740,12 @@ function editPubMeta(){
   openModal();
 }
 async function saveMeta(){
-  const collab=$('emCollab').checked, highlight=$('emHi').checked, externo=$('emExt').checked, gdc=$('emGdc').checked;
+  const collab=$('emCollab').checked, highlight=$('emHi').checked, externo=$('emExt').checked, gdc=$('emGdc').checked, brief=$('emBrief').checked, reposteo=$('emRep').checked;
   const before=budgetCounts(S.plan.publications, client());
   await rpc('api_update_publication',{p_token:S.token,p_pub_id:S.pubId,p:{
     date:$('emDate').value, type:$('emType').value, title:$('emTitle').value,
-    objective:$('emObj').value, schedule_time:$('emTime').value, collab, highlight, externo, gdc}});
-  const _pb=pub(); _pb.date=$('emDate').value; _pb.type=$('emType').value; _pb.title=$('emTitle').value; _pb.objective=$('emObj').value; _pb.schedule_time=$('emTime').value; _pb.collab=collab; _pb.highlight=highlight; _pb.externo=externo; _pb.gdc=gdc;
+    objective:$('emObj').value, schedule_time:$('emTime').value, collab, highlight, externo, gdc, brief, reposteo}});
+  const _pb=pub(); _pb.date=$('emDate').value; _pb.type=$('emType').value; _pb.title=$('emTitle').value; _pb.objective=$('emObj').value; _pb.schedule_time=$('emTime').value; _pb.collab=collab; _pb.highlight=highlight; _pb.externo=externo; _pb.gdc=gdc; _pb.brief=brief; _pb.reposteo=reposteo;
   closeModal(); renderPub(); toast('Guardado');
   budgetNotify(before, budgetCounts(S.plan.publications, client()));
 }
@@ -2936,7 +2989,7 @@ async function sendComment(){
   const _pb=pub(); (_pb.comments=_pb.comments||[]).push({id:(r&&r.id)||('tmp'+Date.now()),author_name:myName(),author_role:isTeam()?'equipo':'cliente',created_at:(r&&r.created_at)||new Date().toISOString(),piece_idx:pin,text:txt,parent_id:null,reactions:[],client_visible:cliVis});
   renderPub(); loadPendings().catch(()=>{}); toast(cliVis?'Comentario enviado (visible para el cliente)':'Comentario enviado');
 }
-async function delComment(id){ if(!confirm('¿Borrar comentario?'))return; await rpc('api_delete_comment',{p_token:S.token,p_comment_id:id}); const _pb=pub(); _pb.comments=(_pb.comments||[]).filter(c=>String(c.id)!==String(id)); renderPub(); }
+async function delComment(id){ if(!confirm('¿Borrar comentario?'))return; const b=await rpc('api_delete_comment',{p_token:S.token,p_comment_id:id}); const _pb=pub(); _pb.comments=(_pb.comments||[]).filter(c=>String(c.id)!==String(id)); renderPub(); toastUndo('Comentario eliminado', b, ()=>route()); }
 
 /* ================= PENDIENTES ================= */
 function renderPend(){
@@ -3000,16 +3053,21 @@ function originChecks(p, pre){ // pre = 'em' | 'np'
   const ex=`pubOriginX('${pre}Ext','${pre}Gdc',this)`, gx=`pubOriginX('${pre}Gdc','${pre}Ext',this)`;
   return `<div class="pubchk-h">Origen del contenido</div>`
     + pubChk(pre+'Ext', p.externo, 'Traído por el cliente · UGC', 'Lo aportó el cliente. Suma al avance como ítem diferenciado.', 'ext', ex)
-    + pubChk(pre+'Gdc', p.gdc, 'Traído por Generación de Contenido · KrabStudio', 'Lo produjo KrabStudio. Suma al avance como ítem diferenciado.', 'gdc', gx);
+    + pubChk(pre+'Gdc', p.gdc, 'Traído por Generación de Contenido · KrabStudio', 'Lo produjo KrabStudio. Suma al avance como ítem diferenciado.', 'gdc', gx)
+    + `<div class="pubchk-h">Tipo de entrega</div>`
+    + pubChk(pre+'Brief', p.brief, 'Brief', 'Cuenta como un posteo más en el presupuesto del cliente. No se combina con UGC/GDC.', 'brief', `pubBriefX('${pre}',this)`)
+    + pubChk(pre+'Rep', p.reposteo, 'Reposteo / reuso', 'Pieza ya diseñada que se publica sin modificaciones. No cuenta en el presupuesto.', 'rep', `pubRepX('${pre}',this)`);
 }
-function pubOriginX(self, other, el){ if(el.checked){ const o=$(other); if(o) o.checked=false; } }
+function pubOriginX(self, other, el){ if(el.checked){ const o=$(other); if(o) o.checked=false; const b=$(self.slice(0,2)+'Brief'); if(b) b.checked=false; } } // origen (UGC/GDC) y Brief son excluyentes
+function pubBriefX(pre, el){ if(el.checked){ ['Ext','Gdc','Rep'].forEach(k=>{ const o=$(pre+k); if(o) o.checked=false; }); } }
+function pubRepX(pre, el){ if(el.checked){ const o=$(pre+'Brief'); if(o) o.checked=false; } }
 
 /* ===== Presupuesto: conteo, aviso al superarlo y aviso al cliente ===== */
 const BUDGET_GAP = 4; // margen (gap) tolerado por tipo de contenido (feed / historias): el aviso aparece recién al pasar presupuesto + gap
 function budgetCounts(pubs, c){
   pubs=(pubs||[]).filter(p=>p.status!=='descartado');
   const feedTypes=['flyer','carrusel','reel'];
-  const isPost=p=>p.collab||feedTypes.includes(p.type), isStory=p=>p.type==='stories'&&!p.collab;
+  const isPost=p=>!p.reposteo&&(p.brief||p.collab||feedTypes.includes(p.type)), isStory=p=>!p.reposteo&&!p.brief&&p.type==='stories'&&!p.collab;
   const sp=p=>Math.max(1,(p.pieces||[]).length);
   const bud=v=>parseInt(String(v||'').replace(/\D/g,''))||0;
   const mk=(lab,plan,budget,ext,gdc)=>({lab,plan,bud:budget,ext,gdc,over:budget>0&&plan>budget+BUDGET_GAP,gap:BUDGET_GAP});
@@ -3110,7 +3168,7 @@ async function openNewClient(){
       <div class="field"><label>Historias por mes</label><input type="text" id="ncStories" placeholder="Ej: 20"></div>
       <div class="field"><label>Canales</label><input type="text" id="ncCh" placeholder="IG, LinkedIn, Email…"></div>
       <div class="field"><label>Usuario de Instagram (para previews)</label><input type="text" id="ncIg" placeholder="@cliente"></div>
-      <div class="field"><label>Primer mes</label><select id="ncMonth">${MESES_L.map((m,i)=>`<option value="${i+1}" ${i===now.getMonth()?'selected':''}>${m} ${now.getFullYear()}</option>`).join('')}</select></div>
+      <div class="field"><label>Primer mes</label><select id="ncMonth">${[now.getFullYear(),now.getFullYear()+1].map(y=>MESES_L.map((m,i)=>`<option value="${y}-${i+1}" ${(y===now.getFullYear()&&i===now.getMonth())?'selected':''}>${m} ${y}</option>`).join('')).join('')}</select></div>
       ${avatarField('ncAvatar', '')}
       <div class="field" style="grid-column:span 2"><label>Carpeta de Drive</label><input type="text" id="ncDrive" placeholder="https://drive.google.com/…"></div>
       <div class="field" style="grid-column:span 2"><label>Canal de Slack · webhook de la cuenta (opcional)</label><input type="text" id="ncSlack" placeholder="https://hooks.slack.com/services/…"></div>
@@ -3125,7 +3183,7 @@ async function createClient(){
     dg:$('ncDg').value, channels:$('ncCh').value, drive_url:$('ncDrive').value,
     pm:$('ncPm').value, monthly_posts:$('ncPosts').value, monthly_stories:$('ncStories').value,
     ig_handle:$('ncIg').value, ig_avatar:$('ncAvatar').value, slack_webhook:($('ncSlack')?$('ncSlack').value.trim():''),
-    year:now.getFullYear(), month:+$('ncMonth').value}});
+    year:+$('ncMonth').value.split('-')[0], month:+$('ncMonth').value.split('-')[1]}});
   closeModal(); await reboot(); renderDash(); toast('Cliente creado');
 }
 
@@ -3194,10 +3252,10 @@ async function openEditClient(cid){
   rpc('api_client_slack',{p_token:S.token,p_client_id:cid}).then(v=>{ const el=$('ecSlack'); if(el) el.value=v||''; }).catch(()=>{});
 }
 async function deleteClient(cid, name){
-  if(!confirm('¿Eliminar el cliente "'+name+'" con TODAS sus planificaciones, publicaciones y comentarios? No se puede deshacer.')) return;
+  if(!confirm('¿Eliminar el cliente "'+name+'" con TODAS sus planificaciones, publicaciones y comentarios?\nQueda 30 días en la Papelera y se puede restaurar.')) return;
   if(prompt('Para confirmar, escribí el nombre del cliente:')!==name){ toast('Nombre no coincide, cancelado', true); return; }
-  await rpc('api_delete_client',{p_token:S.token,p_client_id:cid});
-  closeModal(); await reboot(); nav(''); toast('Cliente eliminado');
+  const b=await rpc('api_delete_client',{p_token:S.token,p_client_id:cid});
+  closeModal(); await reboot(); nav(''); toastUndo('Cliente eliminado', b, ()=>goHash(''));
 }
 async function saveClient(cid){
   await rpc('api_update_client',{p_token:S.token,p_client_id:cid,p:{
@@ -3223,8 +3281,8 @@ async function sendPlanComment(){
 }
 async function delPlanComment(id){
   if(!confirm('¿Borrar comentario?')) return;
-  await rpc('api_delete_plan_comment',{p_token:S.token,p_comment_id:id});
-  S.plan.team_comments=(S.plan.team_comments||[]).filter(c=>String(c.id)!==String(id)); renderPlan();
+  const b=await rpc('api_delete_plan_comment',{p_token:S.token,p_comment_id:id});
+  S.plan.team_comments=(S.plan.team_comments||[]).filter(c=>String(c.id)!==String(id)); renderPlan(); toastUndo('Comentario eliminado', b, ()=>route());
 }
 function openSlack(){
   $('modals').innerHTML = modalShell('mSlack','Notificaciones por Slack',`
@@ -3338,7 +3396,7 @@ document.addEventListener('keydown',e=>{
 });
 try{ const _ao=new MutationObserver(()=>a11yUpgrade()); const _app=document.getElementById('app'); if(_app) _ao.observe(_app,{childList:true,subtree:true}); }catch(e){}
 
-try{ console.log('%cKrab-e · Planificaciones · build v83','color:#ff700a;font-weight:bold'); window.KE_BUILD='v83'; }catch(e){}
+try{ console.log('%cKrab-e · Planificaciones · build v85','color:#ff700a;font-weight:bold'); window.KE_BUILD='v85'; }catch(e){}
 init();
 </script>
 <script>
