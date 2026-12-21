@@ -660,6 +660,8 @@ input:focus-visible,textarea:focus-visible{ outline:2px solid var(--ke-focus); o
 .pubchk.brief:has(input:checked){border-color:rgba(255,216,138,.55);background:rgba(255,216,138,.08)}
 .pubchk.rep input:checked{background:#5ad1b9;border-color:#5ad1b9}
 .pubchk.rep:has(input:checked){border-color:rgba(90,209,185,.55);background:rgba(90,209,185,.08)}
+.pubchk.dif input:checked{background:#f08fc0;border-color:#f08fc0}
+.pubchk.dif:has(input:checked){border-color:rgba(240,143,192,.55);background:rgba(240,143,192,.08)}
 .pubchk-grp{display:flex;flex-direction:column;gap:8px;grid-column:span 2;margin-top:2px}
 .pubchk-h{font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ke-soft);margin:6px 0 -2px}
 /* selects y fecha del modal en estilo brand */
@@ -677,6 +679,8 @@ input:focus-visible,textarea:focus-visible{ outline:2px solid var(--ke-focus); o
 .cal-tag.rep{color:#7fe0cc;background:rgba(90,209,185,.14);border-color:rgba(90,209,185,.38)}
 .pchip.brief{color:#ffd88a;border-color:rgba(255,216,138,.4);background:rgba(255,216,138,.08)}
 .pchip.rep{color:#7fe0cc;border-color:rgba(90,209,185,.4);background:rgba(90,209,185,.08)}
+.cal-tag.dif{color:#f7b3d3;background:rgba(240,143,192,.14);border-color:rgba(240,143,192,.38)}
+.pchip.dif{color:#f7b3d3;border-color:rgba(240,143,192,.4);background:rgba(240,143,192,.08)}
 .pp-fill.gdc{background:var(--ke-purple)}
 .pchip.gdc{color:#d8b4fe;border-color:rgba(192,132,252,.4);background:rgba(192,132,252,.08)}
 .pp-gdclbl{color:#d8b4fe;font-weight:700;font-size:10px}
@@ -1844,9 +1848,9 @@ function progressPanel(pubs, c){
   pubs=(pubs||[]).filter(p=>p.status!=='descartado');
   const feedTypes=['flyer','carrusel','reel'];
   // Posteo = reels, carruseles, feeds (cada uno 1, sin importar cuántos slides) + TODAS las collabs (aunque no salgan en el feed)
-  const isPost = p => !p.reposteo && (p.brief || p.collab || feedTypes.includes(p.type)); // Brief cuenta como un posteo; Reposteo no cuenta
+  const isPost = p => !p.reposteo && !p.difusion && (p.brief || p.collab || feedTypes.includes(p.type)); // Brief cuenta como un posteo; Reposteo no cuenta
   // Story = cada historia planificada cuenta 1 (aunque no tenga pieza), salvo que esté marcada como collab (esa va como posteo)
-  const isStory = p => !p.reposteo && !p.brief && p.type==='stories' && !p.collab;
+  const isStory = p => !p.reposteo && !p.difusion && !p.brief && p.type==='stories' && !p.collab;
   const feedPlanned=pubs.filter(isPost).length;
   // Cada historia individual cuenta: una "Stories ×N" son N historias (N = frames/piezas). Si no tiene piezas cargadas, cuenta como 1.
   const stPlanned=pubs.filter(isStory).reduce((a,p)=>a+Math.max(1,(p.pieces||[]).length),0);
@@ -1873,12 +1877,13 @@ function progressPanel(pubs, c){
   const feedGdc=pubs.filter(p=>isPost(p)&&p.gdc).length;
   const stGdc=pubs.filter(p=>isStory(p)&&p.gdc).reduce((a,p)=>a+Math.max(1,(p.pieces||[]).length),0);
   const extTotal = feedExt+stExt, gdcTotal = feedGdc+stGdc;
-  const repTotal = pubs.filter(p=>p.reposteo).length;
+  const repTotal = pubs.filter(p=>p.reposteo).length, difTotal = pubs.filter(p=>p.difusion).length;
   const bars = `
     ${bar('Posteos de feed', feedPlanned, feedBudget, feedExt, feedGdc)}
     ${bar('Historias', stPlanned, stBudget, stExt, stGdc)}
     ${(extTotal||gdcTotal)?`<div class="pp-extleg" style="gap:14px;flex-wrap:wrap">${extTotal?`<span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:#8ab4ff"></span><b>${extTotal}</b> traído(s) por el cliente · UGC</span>`:''}${gdcTotal?`<span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:var(--ke-purple)"></span><b>${gdcTotal}</b> de KrabStudio · GDC</span>`:''}</div>`:''}
     ${repTotal?`<div class="pp-extleg"><span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:#5ad1b9"></span><b>${repTotal}</b> reposteo(s) · no cuentan en el presupuesto</span></div>`:''}
+    ${difTotal?`<div class="pp-extleg"><span style="display:flex;align-items:center;gap:6px"><span class="pp-dot" style="background:#f08fc0"></span><b>${difTotal}</b> mensaje(s) de difusión · no cuentan en el presupuesto</span></div>`:''}
     <div class="pp-h" style="margin-top:14px">Foco de comunicación${total?'':' — sin publicaciones aún'}</div>
     ${total?`<div class="pp-track pp-multi">${seg}</div><div class="pp-legend">${legend}</div>`:''}`;
   const summary = `Posteos ${feedPlanned}${feedBudget?'/'+feedBudget:''} · Historias ${stPlanned}${stBudget?'/'+stBudget:''}`;
@@ -2176,7 +2181,7 @@ function calHtml(pubs){
     cells += `<div class="cal-day ${isToday(d)?'today':''}${we?' we':''}${fer?' feriado':''}" ${T?`ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropPub(event,${d})"`:''}><div class="cal-num">${d}${isToday(d)?'<span class="hoy-tag">HOY</span>':''}${fer?`<span class="fer-tag ${fer[1]==='nl'?'nl':''}" title="${esc(fer[0])}">${fer[1]==='nl'?'No lab.':'Feriado'}</span>`:''}</div>
       ${T?`<span class="cal-add" onclick="openNewPub(${d})">+</span>`:''}
       ${(byDay[d]||[]).map(p=>{ const st=stForViewer(p);
-        return `<div class="cal-item" ${T?`draggable="true" ondragstart="dragPub(event,'${p.id}')" ondragend="this.classList.remove('dragging')" title="Arrastrá para mover de día"`:''} onclick="nav('c/${S.clientId}/${S.year}/${S.month}/pub/${p.id}')"><span class="dot ${st[2]}"></span>${TYPES[p.type]}${p.type==='stories'&&p.pieces.length?' ×'+p.pieces.length:''}${p.externo?'<span class="cal-tag ext" title="Traído por el cliente · UGC">UGC</span>':''}${p.gdc?'<span class="cal-tag gdc" title="Traído por Generación de Contenido · KrabStudio">GDC</span>':''}${p.brief?'<span class="cal-tag brief" title="Brief · cuenta como un posteo en el presupuesto">BRIEF</span>':''}${p.reposteo?'<span class="cal-tag rep" title="Reposteo · pieza ya diseñada, no cuenta en el presupuesto">REPOST</span>':''}</div>`; }).join('')}
+        return `<div class="cal-item" ${T?`draggable="true" ondragstart="dragPub(event,'${p.id}')" ondragend="this.classList.remove('dragging')" title="Arrastrá para mover de día"`:''} onclick="nav('c/${S.clientId}/${S.year}/${S.month}/pub/${p.id}')"><span class="dot ${st[2]}"></span>${TYPES[p.type]}${p.type==='stories'&&p.pieces.length?' ×'+p.pieces.length:''}${p.externo?'<span class="cal-tag ext" title="Traído por el cliente · UGC">UGC</span>':''}${p.gdc?'<span class="cal-tag gdc" title="Traído por Generación de Contenido · KrabStudio">GDC</span>':''}${p.brief?'<span class="cal-tag brief" title="Brief · cuenta como un posteo en el presupuesto">BRIEF</span>':''}${p.reposteo?'<span class="cal-tag rep" title="Reposteo · pieza ya diseñada, no cuenta en el presupuesto">REPOST</span>':''}${p.difusion?'<span class="cal-tag dif" title="Mensaje de difusión · no cuenta en el presupuesto">DIFUSIÓN</span>':''}</div>`; }).join('')}
     </div>`;
   }
   const rem = (first.getDay()+dim)%7; if(rem) for(let i=rem;i<7;i++) cells+='<div class="cal-day empty"></div>';
@@ -2246,12 +2251,12 @@ function openNewPub(day){
   openModal();
 }
 async function createPub(){
-  const externo=$('npExt').checked, gdc=$('npGdc').checked, brief=$('npBrief').checked, reposteo=$('npRep').checked, type=$('npType').value;
+  const externo=$('npExt').checked, gdc=$('npGdc').checked, brief=$('npBrief').checked, reposteo=$('npRep').checked, difusion=$('npDif').checked, type=$('npType').value;
   const before=budgetCounts(S.plan.publications, client());
-  const after=budgetCounts((S.plan.publications||[]).concat([{type,status:'en_diseno',collab:false,externo,gdc,brief,reposteo,pieces:[]}]), client());
+  const after=budgetCounts((S.plan.publications||[]).concat([{type,status:'en_diseno',collab:false,externo,gdc,brief,reposteo,difusion,pieces:[]}]), client());
   const id = await rpc('api_create_publication',{p_token:S.token,p_plan_id:S.plan.id,p:{
     date:$('npDate').value, type, title:$('npTitle').value,
-    objective:$('npObj').value, externo, gdc, brief, reposteo, author:myName()
+    objective:$('npObj').value, externo, gdc, brief, reposteo, difusion, author:myName()
   }});
   closeModal(); await reboot(); nav(`c/${S.clientId}/${S.year}/${S.month}/pub/${id}`); toast('Publicación creada');
   budgetNotify(before, after);
@@ -2294,6 +2299,7 @@ function renderPub(){
           ${pb.gdc?'<span class="pchip gdc">◆ KrabStudio · GDC</span>':''}
           ${pb.brief?'<span class="pchip brief">◆ Brief</span>':''}
           ${pb.reposteo?'<span class="pchip rep">↻ Reposteo</span>':''}
+          ${pb.difusion?'<span class="pchip dif">✉ Mensaje de difusión</span>':''}
           ${pb.schedule_time?`<span>Horario exacto: <b>${esc(pb.schedule_time)}</b></span>`:''}
           <span>Piezas: <b>${pb.pieces.filter(x=>x.preview_url||x.drive_link).length}/${pb.pieces.length||0} con preview</b></span>
         </div>
@@ -2740,12 +2746,12 @@ function editPubMeta(){
   openModal();
 }
 async function saveMeta(){
-  const collab=$('emCollab').checked, highlight=$('emHi').checked, externo=$('emExt').checked, gdc=$('emGdc').checked, brief=$('emBrief').checked, reposteo=$('emRep').checked;
+  const collab=$('emCollab').checked, highlight=$('emHi').checked, externo=$('emExt').checked, gdc=$('emGdc').checked, brief=$('emBrief').checked, reposteo=$('emRep').checked, difusion=$('emDif').checked;
   const before=budgetCounts(S.plan.publications, client());
   await rpc('api_update_publication',{p_token:S.token,p_pub_id:S.pubId,p:{
     date:$('emDate').value, type:$('emType').value, title:$('emTitle').value,
-    objective:$('emObj').value, schedule_time:$('emTime').value, collab, highlight, externo, gdc, brief, reposteo}});
-  const _pb=pub(); _pb.date=$('emDate').value; _pb.type=$('emType').value; _pb.title=$('emTitle').value; _pb.objective=$('emObj').value; _pb.schedule_time=$('emTime').value; _pb.collab=collab; _pb.highlight=highlight; _pb.externo=externo; _pb.gdc=gdc; _pb.brief=brief; _pb.reposteo=reposteo;
+    objective:$('emObj').value, schedule_time:$('emTime').value, collab, highlight, externo, gdc, brief, reposteo, difusion}});
+  const _pb=pub(); _pb.date=$('emDate').value; _pb.type=$('emType').value; _pb.title=$('emTitle').value; _pb.objective=$('emObj').value; _pb.schedule_time=$('emTime').value; _pb.collab=collab; _pb.highlight=highlight; _pb.externo=externo; _pb.gdc=gdc; _pb.brief=brief; _pb.reposteo=reposteo; _pb.difusion=difusion;
   closeModal(); renderPub(); toast('Guardado');
   budgetNotify(before, budgetCounts(S.plan.publications, client()));
 }
@@ -3056,18 +3062,20 @@ function originChecks(p, pre){ // pre = 'em' | 'np'
     + pubChk(pre+'Gdc', p.gdc, 'Traído por Generación de Contenido · KrabStudio', 'Lo produjo KrabStudio. Suma al avance como ítem diferenciado.', 'gdc', gx)
     + `<div class="pubchk-h">Tipo de entrega</div>`
     + pubChk(pre+'Brief', p.brief, 'Brief', 'Cuenta como un posteo más en el presupuesto del cliente. No se combina con UGC/GDC.', 'brief', `pubBriefX('${pre}',this)`)
-    + pubChk(pre+'Rep', p.reposteo, 'Reposteo / reuso', 'Pieza ya diseñada que se publica sin modificaciones. No cuenta en el presupuesto.', 'rep', `pubRepX('${pre}',this)`);
+    + pubChk(pre+'Rep', p.reposteo, 'Reposteo / reuso', 'Pieza ya diseñada que se publica sin modificaciones. No cuenta en el presupuesto.', 'rep', `pubRepX('${pre}',this)`)
+    + pubChk(pre+'Dif', p.difusion, 'Mensaje de difusión', 'Envío masivo (mail, WhatsApp, etc.). No cuenta en el presupuesto de comunicación.', 'dif', `pubDifX('${pre}',this)`);
 }
 function pubOriginX(self, other, el){ if(el.checked){ const o=$(other); if(o) o.checked=false; const b=$(self.slice(0,2)+'Brief'); if(b) b.checked=false; } } // origen (UGC/GDC) y Brief son excluyentes
-function pubBriefX(pre, el){ if(el.checked){ ['Ext','Gdc','Rep'].forEach(k=>{ const o=$(pre+k); if(o) o.checked=false; }); } }
-function pubRepX(pre, el){ if(el.checked){ const o=$(pre+'Brief'); if(o) o.checked=false; } }
+function pubBriefX(pre, el){ if(el.checked){ ['Ext','Gdc','Rep','Dif'].forEach(k=>{ const o=$(pre+k); if(o) o.checked=false; }); } }
+function pubRepX(pre, el){ if(el.checked){ ['Brief','Dif'].forEach(k=>{ const o=$(pre+k); if(o) o.checked=false; }); } }
+function pubDifX(pre, el){ if(el.checked){ ['Brief','Rep'].forEach(k=>{ const o=$(pre+k); if(o) o.checked=false; }); } }
 
 /* ===== Presupuesto: conteo, aviso al superarlo y aviso al cliente ===== */
 const BUDGET_GAP = 4; // margen (gap) tolerado por tipo de contenido (feed / historias): el aviso aparece recién al pasar presupuesto + gap
 function budgetCounts(pubs, c){
   pubs=(pubs||[]).filter(p=>p.status!=='descartado');
   const feedTypes=['flyer','carrusel','reel'];
-  const isPost=p=>!p.reposteo&&(p.brief||p.collab||feedTypes.includes(p.type)), isStory=p=>!p.reposteo&&!p.brief&&p.type==='stories'&&!p.collab;
+  const isPost=p=>!p.reposteo&&!p.difusion&&(p.brief||p.collab||feedTypes.includes(p.type)), isStory=p=>!p.reposteo&&!p.difusion&&!p.brief&&p.type==='stories'&&!p.collab;
   const sp=p=>Math.max(1,(p.pieces||[]).length);
   const bud=v=>parseInt(String(v||'').replace(/\D/g,''))||0;
   const mk=(lab,plan,budget,ext,gdc)=>({lab,plan,bud:budget,ext,gdc,over:budget>0&&plan>budget+BUDGET_GAP,gap:BUDGET_GAP});
@@ -3396,7 +3404,7 @@ document.addEventListener('keydown',e=>{
 });
 try{ const _ao=new MutationObserver(()=>a11yUpgrade()); const _app=document.getElementById('app'); if(_app) _ao.observe(_app,{childList:true,subtree:true}); }catch(e){}
 
-try{ console.log('%cKrab-e · Planificaciones · build v85','color:#ff700a;font-weight:bold'); window.KE_BUILD='v85'; }catch(e){}
+try{ console.log('%cKrab-e · Planificaciones · build v86','color:#ff700a;font-weight:bold'); window.KE_BUILD='v86'; }catch(e){}
 init();
 </script>
 <script>
